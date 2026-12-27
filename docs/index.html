@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marvel gauntlet</title>
+<meta name="description" content="Draft two fighters a round and beat five stronger and stronger opponents.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d99a2b'/%3E%3Cellipse cx='16' cy='16' rx='8' ry='10' fill='%23ffe14d' stroke='%236b3d12' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@700;800&family=Saira:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Marvel gauntlet</h1>
+  <p id="record"></p>
+  <button id="helpBtn" class="quiet">How to play</button>
+  <button id="stopBtn" class="quiet">End run</button>
+  <p id="credit">Made by Hari Aakash</p>
+</header>
+
+<main>
+  <section id="arena" aria-label="Current fight">
+    <svg id="gauntlet" viewBox="0 0 240 290" role="img" aria-label="Gauntlet">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd469"/><stop offset="1" stop-color="#c47a1d"/></linearGradient>
+        <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c98424"/><stop offset="1" stop-color="#8a4b14"/></linearGradient>
+      </defs>
+      <path d="M62 196h116l20 84q-78 18-156 0z" fill="url(#dark)"/>
+      <path d="M56 214q64 15 128 0l4 16q-68 16-136 0z" fill="url(#gold)"/>
+      <path d="M48 250q72 17 144 0l4 16q-76 18-152 0z" fill="url(#gold)"/>
+      <path d="M44 84q76-22 152 0l-6 82q-6 40-34 42H84q-28-2-34-42z" fill="url(#gold)"/>
+      <path d="M156 208q28-2 34-42l6-82q-14-5-28-7 4 88-40 131z" fill="#8a4b14" opacity=".35"/>
+      <g fill="url(#gold)" stroke="#7a4212" stroke-width="3">
+        <rect x="40" y="26" width="38" height="78" rx="16"/><rect x="80" y="14" width="38" height="86" rx="16"/>
+        <rect x="120" y="14" width="38" height="86" rx="16"/><rect x="160" y="26" width="38" height="78" rx="16"/>
+        <path d="M44 128q-32 4-30 34 4 34 44 40 20 2 22-14 0-12-16-18-12-6-10-22 0-18-10-20z"/>
+      </g>
+      <g fill="none" stroke="#7a4212" stroke-width="3" opacity=".6"><path d="M42 62h34M82 52h34M122 52h34M162 62h34"/></g>
+      <g id="stones" stroke="#6b3d12" stroke-width="4">
+        <ellipse cx="59" cy="84" rx="10" ry="12"/><ellipse cx="99" cy="77" rx="10" ry="12"/>
+        <ellipse cx="139" cy="77" rx="10" ry="12"/><ellipse cx="179" cy="84" rx="10" ry="12"/>
+        <ellipse cx="36" cy="166" rx="10" ry="12"/><ellipse cx="124" cy="148" rx="21" ry="26"/>
+      </g>
+    </svg>
+
+    <div id="duel">
+      <div id="foe"></div>
+      <div id="score">
+        <h2 id="headline" aria-live="polite"></h2>
+        <div id="bars"></div>
+        <p id="detail"></p>
+        <button id="go"></button>
+      </div>
+      <div id="team"></div>
+    </div>
+  </section>
+
+  <ol id="ladder" aria-label="Opponents"></ol>
+
+  <section id="draft">
+    <h2>Pick two of the four at the front</h2>
+    <div id="lanes"></div>
+  </section>
+</main>
+
+<footer>
+  <p>A fan-made game, not affiliated with or endorsed by Marvel or Disney. Power tiers come from the
+  <a href="https://vsbattles.fandom.com/wiki/Marvel_Cinematic_Universe">VS Battles Wiki</a>. Film and series stills come from Wikipedia and belong to their owners; see the <a href="images/SOURCES.csv">image sources</a>.</p>
+</footer>
+
+<dialog id="help">
+  <h2>How to play</h2>
+  <ol>
+    <li>Beat five opponents in a row. Each is stronger than the last, and you only meet the next one when its round starts. You begin with the Power Stone, and each win adds another to the gauntlet.</li>
+    <li>Each round, pick two of the four fighters at the front. They fight once, then leave.</li>
+    <li>In the two places you picked from, the next fighter moves up and a new one joins the back.</li>
+    <li>Power levels stay hidden while you draft. Press Fight to lock in your team and reveal yours and the opponent’s.</li>
+    <li>Your team must score higher than the opponent. A tie is a loss, and one loss ends the run.</li>
+  </ol>
+  <p><b>Team power</b> is the cube root of both scores cubed and added. The stronger fighter counts most: 60 and 60 make 76, but 71 and 20 make only 72.</p>
+  <p>Every deal can be won, so save your strongest fighters for when you need them.</p>
+  <form method="dialog"><button>Got it</button></form>
+</dialog>
+
+<noscript>This game needs JavaScript.</noscript>
+<script src="characters.js"></script>
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

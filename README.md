@@ -1,0 +1,43 @@
+# Marvel gauntlet
+
+A browser game. Beat five opponents in a row, each stronger than the last, by drafting two fighters a round from four lanes.
+
+## Rules
+
+- Four fighters stand at the front, with three more queued behind each.
+- Each round, pick two of the four. They fight once, then leave. The next in each queue moves up and a new fighter joins the back.
+- Each opponent is revealed only when its round starts.
+- Power levels are hidden during the draft. Pressing **Fight** locks the team in and reveals the scores of the opponent, the two fighters and the team. Nothing else is revealed, even when the run ends.
+- Team power is `cbrt(a³ + b³)`, rounded. It must be higher than the opponent's score. One loss ends the run.
+- Every deal is checked before it is shown, so it can always be won.
+
+## Play it locally
+
+Open `docs/index.html` in a browser. There is nothing to install or build.
+
+## Publish on GitHub Pages
+
+1. Push this folder to a GitHub repository.
+2. In the repository, go to **Settings > Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**, then branch `main` and folder `/docs`. Save.
+
+The site appears at `https://<username>.github.io/<repository>/` after a minute or two.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `docs/` | The whole website |
+| `docs/logic.js` | Rules, team power and opponent score ranges (`BANDS`) |
+| `docs/images/SOURCES.csv` | Where each picture came from |
+| `removed_characters.txt` | Characters kept out of the game, one per line |
+| `images_removed/` | Pictures of those characters |
+| `images_to_fix/` | Blurry pictures left out of the game for now |
+| `build_csv.py` | Turns a VS Battles Wiki export into the two score files |
+| `build_site.py` | Turns the filtered score file and pictures into `docs/characters.js` |
+
+Only characters with a clear picture are in the game. To add one, save its picture as `docs/images/<name>.jpg` and run `python3 build_site.py`, which lists the file names it is looking for.
+
+## Credits
+
+Fan-made, and not affiliated with or endorsed by Marvel or Disney. Power tiers come from the [VS Battles Wiki](https://vsbattles.fandom.com/wiki/Marvel_Cinematic_Universe). Film and series stills come from Wikipedia and belong to their copyright owners.

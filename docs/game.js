@@ -1,0 +1,246 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  // In the order Thanos collects them: Power, Space, Reality, Soul, Time, Mind.
+  // The Power Stone is there from the start and each win adds the next.
+  const STONES = ["#a03be0", "#2f8bff", "#e5262f", "#ff8a1f", "#27b84a", "#ffe14d"];
+  const HUES = ["#8c2f4f", "#a8452f", "#2f5d73", "#6a3b86", "#8a6420", "#2f6b58"];
+  const KEY = "marvel-gauntlet-record";
+  const SPIN_CARDS = 20, SPIN_MS = 3200, COUNT_MS = 2200;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let game, spin, count, ignoreUntil = 0, record = { wins: 0, best: 0 };
+  try { record = { ...record, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+
+  function picture(c) {
+    if (c.image) return `<img src="images/${encodeURIComponent(c.image)}" alt="" decoding="sync"${c.at ? ` style="--at:${esc(c.at)}"` : ""}>`;
+    const words = c.name.replace(/\(.*|^The /g, "").trim().split(/[\s-]+/);
+    const initials = words.map(w => w[0]).join("").slice(0, 2).toUpperCase();
+    const hue = HUES[[...c.name].reduce((t, ch) => t + ch.charCodeAt(0), 0) % HUES.length];
+    return `<span class="face" style="--h:${hue}" aria-hidden="true">${esc(initials)}</span>`;
+  }
+  // Scores are only written to the page once they are revealed.
+  const inside = (c, shown) => `${picture(c)}<span class="n">${esc(c.name)}</span>${shown ? `<span class="p">${c.score}</span>` : ""}`;
+  const thumb = c => `<div class="thumb">${picture(c)}</div>`;
+  const bar = (label, value, colour) =>
+    `<div class="bar"><span>${label}</span><i style="--w:${Math.min(100, value / 1.26)}%;--c:${colour}"></i><b>${value || "–"}</b></div>`;
+
+  function start() {
+    game = { ...deal(CHARACTERS), round: 0, picks: [], history: [], fresh: [0, 1, 2, 3] };
+    reveal();
+  }
+
+  const showArena = () => {
+    // On a phone the arena can be scrolled out of view above the cards.
+    if ($("arena").getBoundingClientRect().top < 0) $("arena").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
+  };
+
+  // Each round opens by running through characters and slowing to a stop on the opponent.
+  async function reveal() {
+    const mine = spin = { started: performance.now() };
+    game.phase = "reveal";
+    game.met = false;
+    render();
+    showArena();
+    if (calm.matches) return land();
+
+    const onScreen = new Set([...game.board.lanes.flat(), ...game.opponents.slice(0, game.round + 1)]);
+    const reel = CHARACTERS.filter(c => !onScreen.has(c)).sort(() => Math.random() - 0.5).slice(0, SPIN_CARDS - 1);
+    reel.push(game.opponents[game.round]);
+    // Wait for the pictures so the reel isn't blank, but not for long on a slow connection.
+    const loaded = reel.filter(c => c.image).map(c => pictures.get(c.image).decode().catch(() => {}));
+    await Promise.race([Promise.all(loaded), new Promise(r => setTimeout(r, 2500))]);
+    if (spin !== mine) return;
+
+    $("foe").innerHTML = `<div class="card reel" aria-hidden="true"><div class="strip">${reel.map(c => `<div class="card">${inside(c)}</div>`).join("")}</div></div>`;
+    mine.run = $("foe").querySelector(".strip").animate(
+      [{ transform: "translateY(0)" }, { transform: `translateY(-${(reel.length - 1) * 100}%)` }],
+      { duration: SPIN_MS, easing: "cubic-bezier(.2,.6,.2,1)", fill: "forwards" });
+    mine.run.onfinish = () => { if (spin === mine) land(); };
+  }
+
+  function land() {
+    spin = null;
+    game.met = true;
+    game.phase = "draft";
+    game.fresh = [];
+    render();
+    $("foe").firstElementChild.classList.add("landed");
+  }
+
+  function pick(lane) {
+    if (game.phase !== "draft") return;
+    const at = game.picks.indexOf(lane);
+    if (at >= 0) game.picks.splice(at, 1);
+    else {
+      if (game.picks.length === 2) game.picks.shift();
+      game.picks.push(lane);
+    }
+    game.fresh = [];
+    render();
+  }
+
+  function setBar(i, value, label) {
+    const row = $("bars").children[i];
+    row.querySelector("i").style.setProperty("--w", Math.min(100, value / 1.26) + "%");
+    row.querySelector("b").textContent = label;
+  }
+
+  // Both scores climb from zero at the same pace, so the weaker side stops first.
+  function fight() {
+    const power = teamPower(...game.picks.map(i => game.board.lanes[i][0].score));
+    const targets = [game.opponents[game.round].score, power], top = Math.max(...targets);
+    const mine = count = { started: performance.now() };
+    game.phase = "count";
+    render();
+    showArena();
+    if (calm.matches) return settle();
+    const step = now => {
+      if (count !== mine) return;
+      const t = Math.min(1, Math.max(0, now - mine.started) / COUNT_MS);
+      const climbed = top * (1 - (1 - t) ** 2);
+      targets.forEach((target, i) => {
+        const value = Math.min(target, climbed);
+        setBar(i, value, Math.floor(value));
+      });
+      if (t < 1) requestAnimationFrame(step);
+      else settle();
+    };
+    requestAnimationFrame(step);
+  }
+
+  // The count is over: record the round and show who won.
+  function settle() {
+    count = null;
+    const team = game.picks.map(i => game.board.lanes[i][0]);
+    const power = teamPower(team[0].score, team[1].score);
+    const won = power > game.opponents[game.round].score;
+    game.history.push({ team, power, won });
+    if (!won) finish("lost");
+    else if (game.round === ROUNDS - 1) finish("champion");
+    else game.phase = "won";
+    render();
+  }
+
+  function finish(phase) {
+    spin = null;
+    game.phase = phase;
+    const won = game.history.filter(h => h.won).length;
+    record.best = Math.max(record.best, won);
+    if (phase === "champion") record.wins++;
+    try { localStorage.setItem(KEY, JSON.stringify(record)); } catch {}
+  }
+
+  function go() {
+    if (performance.now() < ignoreUntil) return;
+    if (game.phase === "count") {
+      if (performance.now() - count.started > 400) {
+        settle();
+        ignoreUntil = performance.now() + 350; // so a double-click on Skip still shows the result
+      }
+      return;
+    }
+    if (game.phase === "reveal") {
+      // Ignore the second half of a double-click on "Next round".
+      if (performance.now() - spin.started > 400) land();
+      return;
+    }
+    game.fresh = [];
+    if (game.phase === "draft") {
+      fight();
+    } else if (game.phase === "won") {
+      game.fresh = game.picks;
+      game.board = advance(game.board, game.picks);
+      game.round++;
+      game.picks = [];
+      reveal();
+    } else start();
+  }
+
+  function render() {
+    const { phase, picks, round, board, history } = game;
+    const foe = game.opponents[round], team = picks.map(i => board.lanes[i][0]);
+    const power = team.length === 2 ? teamPower(team[0].score, team[1].score) : team[0]?.score || 0;
+    const fought = history[round], revealed = !!fought; // only a fought round shows its scores
+    const over = phase === "lost" || phase === "champion" || phase === "stopped";
+    const cleared = history.filter(h => h.won).length;
+    const focused = document.activeElement?.id;
+
+    $("record").textContent = record.best ? `Best run ${record.best}/5, gauntlets won ${record.wins}` : "";
+    $("stopBtn").hidden = over;
+    document.body.classList.toggle("over", over);
+
+    [...$("stones").children].forEach((s, i) => {
+      const had = s.style.fill !== "";
+      s.style.fill = i <= cleared ? STONES[i] : "";
+      s.classList.toggle("new", i > 0 && i === cleared && (!had || s.classList.contains("new")));
+    });
+    $("gauntlet").setAttribute("aria-label", `Gauntlet holding ${cleared + 1} of 6 stones`);
+
+    const beaten = fought?.won;
+    const unknown = `<span class="face" style="--h:#53203f" aria-hidden="true">?</span>`;
+    $("foe").innerHTML = game.met ? `<div class="card${beaten ? " beaten" : ""}">${inside(foe, revealed)}</div>` : `<div class="card">${unknown}</div>`;
+    $("team").innerHTML = [0, 1].map(i => team[i]
+      ? `<div class="card${phase === "lost" ? " beaten" : ""}">${inside(team[i], revealed)}</div>`
+      : `<div class="slot">${i ? "Second" : "First"} fighter</div>`).join("");
+    $("bars").innerHTML ||= bar("Opponent", 0, "") + bar("Your team", 0, "");
+    $("bars").classList.toggle("counting", phase === "count");
+    [[foe.score, "#ffd84a"], [power, fought?.won ? "#7fe08a" : "#fff3e6"]].forEach(([v, c], i) => {
+      setBar(i, revealed ? v : 0, revealed ? v : phase === "count" ? 0 : "?");
+      $("bars").children[i].querySelector("i").style.setProperty("--c", c);
+    });
+
+    const text = {
+      reveal: [`Round ${round + 1}`, "Finding your opponent…", "Skip"],
+      draft: [`Round ${round + 1}: ${foe.name}`, picks.length < 2 ? `Pick ${2 - picks.length} ${picks.length ? "more fighter" : "fighters"}.` : "Fight to lock in your team and reveal the power levels.", "Fight"],
+      count: ["Fight!", `${foe.name} against ${team.map(c => c.name).join(" and ")}`, "Skip"],
+      won: [`${foe.name} is beaten`, `Won by ${power - foe.score}, with ${ROUNDS - round - 1} still to beat.`, "Next round"],
+      lost: [`${foe.name} wins`, `${power === foe.score ? "A tie is a loss." : `Lost by ${foe.score - power}.`} You beat ${cleared} of 5.`, "Play again"],
+      champion: ["The gauntlet is yours", `Won by ${power - foe.score}. You beat all five opponents.`, "Play again"],
+      stopped: ["Run ended", `You beat ${cleared} of 5.`, "Play again"],
+    }[phase];
+    if ($("headline").textContent !== text[0]) {
+      $("headline").textContent = text[0];
+      $("headline").classList.remove("stamp");
+      void $("headline").offsetWidth;
+      if (phase !== "reveal") $("headline").classList.add("stamp");
+    }
+    $("detail").textContent = text[1];
+    $("go").textContent = text[2];
+    $("go").disabled = phase === "draft" && picks.length < 2;
+
+    $("ladder").innerHTML = game.opponents.map((o, i) => {
+      // Later opponents stay unknown until their round starts, even after a loss.
+      if (i > round || (i === round && !game.met)) return `<li class="${i === round && !over ? "now" : ""}"><div class="thumb">${unknown}</div><span>Round ${i + 1}</span></li>`;
+      const h = history[i], state = h ? (h.won ? "won" : "lost") : i === round && !over ? "now" : "";
+      const note = h ? `${h.won ? "Beaten" : "Lost"} with ${h.power}` : `Round ${i + 1}`;
+      return `<li class="${state}" title="${esc(o.name)}">${thumb(o)}<span>${esc(o.name)}<small>${note}</small></span>${h ? `<b>${o.score}</b>` : ""}</li>`;
+    }).join("");
+
+    $("lanes").innerHTML = board.lanes.map((lane, i) => `
+      <div class="lane${game.fresh.includes(i) ? " fresh" : ""}">
+        <button class="card" id="lane${i}" aria-pressed="${picks.includes(i)}" ${phase === "draft" ? "" : "disabled"}>${inside(lane[0], revealed && picks.includes(i))}</button>
+        <ol class="queue" aria-label="Next in line">${lane.slice(1).map(c => `<li>${thumb(c)}<span>${esc(c.name)}</span></li>`).join("")}</ol>
+      </div>`).join("");
+    if (focused?.startsWith("lane")) $(focused).focus({ preventScroll: true });
+  }
+
+  // Load every picture once, up front, for the cards and the opponent reel.
+  const pictures = new Map(CHARACTERS.filter(c => c.image).map(c => {
+    const img = new Image();
+    img.src = "images/" + encodeURIComponent(c.image);
+    return [c.image, img];
+  }));
+  $("lanes").addEventListener("click", e => {
+    const b = e.target.closest("button.card");
+    if (b) pick(+b.id.slice(4));
+  });
+  $("go").addEventListener("click", go);
+  $("stopBtn").addEventListener("click", () => {
+    game.fresh = [];
+    if (game.phase === "count") settle(); // a fight that has started still counts
+    if (game.phase !== "lost" && game.phase !== "champion") finish("stopped");
+    render();
+  });
+  $("helpBtn").addEventListener("click", () => $("help").showModal());
+  start();
+})();
