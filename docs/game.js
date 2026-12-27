@@ -161,12 +161,11 @@
     const foe = game.opponents[round], team = picks.map(i => board.lanes[i][0]);
     const power = team.length === 2 ? teamPower(team[0].score, team[1].score) : team[0]?.score || 0;
     const fought = history[round], revealed = !!fought; // only a fought round shows its scores
-    const over = phase === "lost" || phase === "champion" || phase === "stopped";
+    const over = phase === "lost" || phase === "champion";
     const cleared = history.filter(h => h.won).length;
     const focused = document.activeElement?.id;
 
     $("record").textContent = record.best ? `Best run ${record.best}/5, gauntlets won ${record.wins}` : "";
-    $("stopBtn").hidden = over;
     document.body.classList.toggle("over", over);
 
     [...$("stones").children].forEach((s, i) => {
@@ -196,7 +195,6 @@
       won: [`${foe.name} is beaten`, `Won by ${power - foe.score}, with ${ROUNDS - round - 1} still to beat.`, "Next round"],
       lost: [`${foe.name} wins`, `${power === foe.score ? "A tie is a loss." : `Lost by ${foe.score - power}.`} You beat ${cleared} of 5.`, "Play again"],
       champion: ["The gauntlet is yours", `Won by ${power - foe.score}. You beat all five opponents.`, "Play again"],
-      stopped: ["Run ended", `You beat ${cleared} of 5.`, "Play again"],
     }[phase];
     if ($("headline").textContent !== text[0]) {
       $("headline").textContent = text[0];
@@ -235,12 +233,7 @@
     if (b) pick(+b.id.slice(4));
   });
   $("go").addEventListener("click", go);
-  $("stopBtn").addEventListener("click", () => {
-    game.fresh = [];
-    if (game.phase === "count") settle(); // a fight that has started still counts
-    if (game.phase !== "lost" && game.phase !== "champion") finish("stopped");
-    render();
-  });
+  $("infoBtn").addEventListener("click", () => $("info").showModal());
   $("helpBtn").addEventListener("click", () => $("help").showModal());
   start();
 })();
