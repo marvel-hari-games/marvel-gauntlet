@@ -17,7 +17,11 @@ h1{font-size:34px}
 #credit{color:var(--soft);font-size:14px;font-weight:600;white-space:nowrap;margin-left:6px}
 
 #arena{display:grid;grid-template-columns:210px minmax(0,1fr);gap:36px;align-items:center;padding-block:20px;background:linear-gradient(#7d2743,var(--coral))}
-#gauntlet{width:100%;filter:none}
+#gauntlet{width:100%;transition:filter .8s}
+#gauntlet.flash{animation:flash .9s ease-out}
+#gauntlet.full{filter:drop-shadow(0 0 14px var(--sun));animation:flash .9s ease-out 4}
+#gauntlet.drained{filter:grayscale(1) brightness(.6)}
+@keyframes flash{25%{filter:brightness(1.7) drop-shadow(0 0 26px var(--sun))}}
 #stones ellipse{fill:#4a2410;transition:fill .5s;transform-box:fill-box;transform-origin:center}
 #stones .new{animation:stone .7s cubic-bezier(.2,1.5,.4,1)}
 @keyframes stone{0%{transform:scale(2.4)}}
@@ -72,7 +76,8 @@ h1{font-size:34px}
 .queue{margin-top:8px;display:grid;gap:4px}
 .queue li{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 5px;background:#ffffff12;border-radius:10px}
 .queue li:nth-child(2){margin-inline:6px}.queue li:nth-child(3){margin-inline:12px}
-.over #draft{opacity:.45}
+.over #draft,.idle #draft{opacity:.45}
+.idle #bars{visibility:hidden}
 .fresh .card,.fresh .queue li{animation:up .35s backwards}
 .fresh .queue li:nth-child(2){animation-delay:.06s}.fresh .queue li:nth-child(3){animation-delay:.12s}
 @keyframes up{from{opacity:0;transform:translateY(26px)}}

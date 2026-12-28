@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   // In the order Thanos collects them: Power, Space, Reality, Soul, Time, Mind.
-  // The Power Stone is there from the start and each win adds the next.
+  // The gauntlet is empty until a game starts; that adds the Power Stone and each win adds the next.
   const STONES = ["#a03be0", "#2f8bff", "#e5262f", "#ff8a1f", "#27b84a", "#ffe14d"];
   const HUES = ["#8c2f4f", "#a8452f", "#2f5d73", "#6a3b86", "#8a6420", "#2f6b58"];
   const KEY = "marvel-gauntlet-record";
@@ -20,11 +20,41 @@
   }
   // Scores are only written to the page once they are revealed.
   const inside = (c, shown) => `${picture(c)}<span class="n">${esc(c.name)}</span>${shown ? `<span class="p">${c.score}</span>` : ""}`;
+  const UNKNOWN = `<span class="face" style="--h:#53203f" aria-hidden="true">?</span>`;
   const thumb = c => `<div class="thumb">${picture(c)}</div>`;
   const bar = (label, value, colour) =>
     `<div class="bar"><span>${label}</span><i style="--w:${Math.min(100, value / 1.26)}%;--c:${colour}"></i><b>${value || "–"}</b></div>`;
 
+  function emptyGauntlet() {
+    for (const s of $("stones").children) {
+      s.style.fill = "";
+      s.classList.remove("new");
+    }
+    $("gauntlet").setAttribute("class", "");
+    $("gauntlet").setAttribute("aria-label", "Empty gauntlet");
+    void $("gauntlet").getBoundingClientRect(); // so the Power Stone animates in on every new game
+  }
+
+  // The page opens here: nothing is dealt until the player starts.
+  function welcome() {
+    const unknown = `<div class="card">${UNKNOWN}</div>`;
+    game = { phase: "idle" };
+    document.body.classList.add("idle");
+    emptyGauntlet();
+    showRecord();
+    $("foe").innerHTML = unknown;
+    $("team").innerHTML = `<div class="slot">First fighter</div><div class="slot">Second fighter</div>`;
+    $("bars").innerHTML = bar("Opponent", 0, "") + bar("Your team", 0, "");
+    $("headline").textContent = "The gauntlet is empty";
+    $("detail").textContent = "Beat five opponents in a row to fill it.";
+    $("go").textContent = "Start new game";
+    $("ladder").innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<li><div class="thumb">${UNKNOWN}</div><span>Round ${i + 1}</span></li>`).join("");
+    $("lanes").innerHTML = `<div class="lane">${unknown}</div>`.repeat(LANES);
+  }
+
   function start() {
+    document.body.classList.remove("idle");
+    emptyGauntlet();
     game = { ...deal(CHARACTERS), round: 0, picks: [], history: [], fresh: [0, 1, 2, 3] };
     reveal();
   }
@@ -156,6 +186,10 @@
     } else start();
   }
 
+  const showRecord = () => {
+    $("record").textContent = record.best ? `Best run ${record.best}/5, gauntlets won ${record.wins}` : "";
+  };
+
   function render() {
     const { phase, picks, round, board, history } = game;
     const foe = game.opponents[round], team = picks.map(i => board.lanes[i][0]);
@@ -165,23 +199,22 @@
     const cleared = history.filter(h => h.won).length;
     const focused = document.activeElement?.id;
 
-    $("record").textContent = record.best ? `Best run ${record.best}/5, gauntlets won ${record.wins}` : "";
+    showRecord();
     document.body.classList.toggle("over", over);
 
     [...$("stones").children].forEach((s, i) => {
       const had = s.style.fill !== "";
       s.style.fill = i <= cleared ? STONES[i] : "";
-      s.classList.toggle("new", i > 0 && i === cleared && (!had || s.classList.contains("new")));
+      s.classList.toggle("new", i === cleared && (!had || s.classList.contains("new")));
     });
+    $("gauntlet").setAttribute("class", { won: "flash", champion: "flash full", lost: "drained" }[phase] || "");
     $("gauntlet").setAttribute("aria-label", `Gauntlet holding ${cleared + 1} of 6 stones`);
 
     const beaten = fought?.won;
-    const unknown = `<span class="face" style="--h:#53203f" aria-hidden="true">?</span>`;
-    $("foe").innerHTML = game.met ? `<div class="card${beaten ? " beaten" : ""}">${inside(foe, revealed)}</div>` : `<div class="card">${unknown}</div>`;
+    $("foe").innerHTML = game.met ? `<div class="card${beaten ? " beaten" : ""}">${inside(foe, revealed)}</div>` : `<div class="card">${UNKNOWN}</div>`;
     $("team").innerHTML = [0, 1].map(i => team[i]
       ? `<div class="card${phase === "lost" ? " beaten" : ""}">${inside(team[i], revealed)}</div>`
       : `<div class="slot">${i ? "Second" : "First"} fighter</div>`).join("");
-    $("bars").innerHTML ||= bar("Opponent", 0, "") + bar("Your team", 0, "");
     $("bars").classList.toggle("counting", phase === "count");
     [[foe.score, "#ffd84a"], [power, fought?.won ? "#7fe08a" : "#fff3e6"]].forEach(([v, c], i) => {
       setBar(i, revealed ? v : 0, revealed ? v : phase === "count" ? 0 : "?");
@@ -208,7 +241,7 @@
 
     $("ladder").innerHTML = game.opponents.map((o, i) => {
       // Later opponents stay unknown until their round starts, even after a loss.
-      if (i > round || (i === round && !game.met)) return `<li class="${i === round && !over ? "now" : ""}"><div class="thumb">${unknown}</div><span>Round ${i + 1}</span></li>`;
+      if (i > round || (i === round && !game.met)) return `<li class="${i === round && !over ? "now" : ""}"><div class="thumb">${UNKNOWN}</div><span>Round ${i + 1}</span></li>`;
       const h = history[i], state = h ? (h.won ? "won" : "lost") : i === round && !over ? "now" : "";
       const note = h ? `${h.won ? "Beaten" : "Lost"} with ${h.power}` : `Round ${i + 1}`;
       return `<li class="${state}" title="${esc(o.name)}">${thumb(o)}<span>${esc(o.name)}<small>${note}</small></span>${h ? `<b>${o.score}</b>` : ""}</li>`;
@@ -235,5 +268,5 @@
   $("go").addEventListener("click", go);
   $("infoBtn").addEventListener("click", () => $("info").showModal());
   $("helpBtn").addEventListener("click", () => $("help").showModal());
-  start();
+  welcome();
 })();
