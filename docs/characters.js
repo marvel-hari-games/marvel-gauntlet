@@ -69,7 +69,6 @@ const CHARACTERS = [
 {"name": "Falcon", "score": 47, "tier": "6-C", "image": "falcon.jpg"},
 {"name": "U.S. Agent", "score": 46, "tier": "8-C", "image": "us-agent.jpg"},
 {"name": "Red Guardian", "score": 45, "tier": "8-C", "image": "red-guardian.jpg"},
-{"name": "Ghost Rider", "score": 41, "tier": "7-A", "image": "ghost-rider.jpg"},
 {"name": "Red Skull", "score": 39, "tier": "7-B", "image": "red-skull.jpg"},
 {"name": "Proxima Midnight", "score": 38, "tier": "8-C", "image": "proxima-midnight.jpg"},
 {"name": "Korg", "score": 35, "tier": "Low 7-C", "image": "korg.jpg"},

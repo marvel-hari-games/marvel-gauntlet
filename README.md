@@ -11,6 +11,7 @@ A browser game. Beat five opponents in a row, getting tougher as the rounds go o
 - Strong fighters are rarer at the front and more common further back in the queues.
 - Team power is `cbrt(a³ + b³)`, rounded. It must be higher than the opponent's score. One loss ends the run.
 - Every deal is checked before it is shown, so it can always be won.
+- The **Stats** button shows games played, games won, average rounds cleared and pick counts. They are kept in the player's own browser (`localStorage`), so each browser has its own.
 
 ## Play it locally
 

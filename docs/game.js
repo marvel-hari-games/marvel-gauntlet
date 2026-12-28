@@ -5,11 +5,16 @@
   // The gauntlet is empty until a game starts; that adds the Power Stone and each win adds the next.
   const STONES = ["#a03be0", "#2f8bff", "#e5262f", "#ff8a1f", "#27b84a", "#ffe14d"];
   const HUES = ["#8c2f4f", "#a8452f", "#2f5d73", "#6a3b86", "#8a6420", "#2f6b58"];
-  const KEY = "marvel-gauntlet-record";
+  const KEY = "marvel-gauntlet-stats";
   const SPIN_CARDS = 20, SPIN_MS = 3200, COUNT_MS = 2200;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let game, spin, count, ignoreUntil = 0, record = { wins: 0, best: 0 };
-  try { record = { ...record, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+  let game, spin, count, ignoreUntil = 0;
+  // Kept in this browser and updated when a game finishes. seen and picked count games per character:
+  // the ones where they reached the front four, and the ones where they were picked.
+  let stats = { played: 0, won: 0, rounds: 0, seen: {}, picked: {} };
+  const loadStats = () => {
+    try { stats = { ...stats, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+  };
 
   function picture(c) {
     if (c.image) return `<img src="images/${encodeURIComponent(c.image)}" alt="" decoding="sync"${c.at ? ` style="--at:${esc(c.at)}"` : ""}>`;
@@ -44,7 +49,6 @@
     game = { phase: "idle" };
     document.body.classList.add("idle");
     emptyGauntlet();
-    showRecord();
     $("foe").innerHTML = unknown;
     $("team").innerHTML = `<div class="slot">First fighter</div><div class="slot">Second fighter</div>`;
     $("bars").innerHTML = bar("Opponent", 0, "") + bar("Your team", 0, "");
@@ -58,9 +62,12 @@
   function start() {
     document.body.classList.remove("idle", "bossfight");
     emptyGauntlet();
-    game = { ...deal(CHARACTERS), round: 0, picks: [], history: [], fresh: [0, 1, 2, 3] };
+    game = { ...deal(CHARACTERS), round: 0, picks: [], history: [], fresh: [0, 1, 2, 3], seen: new Set() };
+    noteFront();
     reveal();
   }
+
+  const noteFront = () => game.board.lanes.forEach(lane => game.seen.add(lane[0].name));
 
   const showArena = () => {
     // On a phone the arena can be scrolled out of view above the cards.
@@ -157,10 +164,13 @@
   function finish(phase) {
     spin = null;
     game.phase = phase;
-    const won = game.history.filter(h => h.won).length;
-    record.best = Math.max(record.best, won);
-    if (phase === "champion") record.wins++;
-    try { localStorage.setItem(KEY, JSON.stringify(record)); } catch {}
+    loadStats(); // another tab may have finished a game since
+    stats.played++;
+    if (phase === "champion") stats.won++;
+    stats.rounds += game.history.filter(h => h.won).length;
+    for (const name of game.seen) stats.seen[name] = (stats.seen[name] || 0) + 1;
+    for (const c of game.history.flatMap(h => h.team)) stats.picked[c.name] = (stats.picked[c.name] || 0) + 1;
+    try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch {}
   }
 
   function go() {
@@ -183,15 +193,39 @@
     } else if (game.phase === "won") {
       game.fresh = game.picks;
       game.board = advance(game.board, game.picks);
+      noteFront();
       game.round++;
       game.picks = [];
       reveal();
     } else start();
   }
 
-  const showRecord = () => {
-    $("record").textContent = record.best ? `Best run ${record.best}/5, gauntlets won ${record.wins}` : "";
-  };
+  function showStats() {
+    loadStats();
+    const rows = CHARACTERS.filter(c => stats.seen[c.name]).map(c => {
+      const seen = stats.seen[c.name], picked = stats.picked[c.name] || 0;
+      return { c, seen, picked, rate: picked / seen };
+    });
+    const percent = r => Math.round(r.rate * 100) + "%";
+    const byPicked = [...rows].sort((a, b) => b.picked - a.picked || b.rate - a.rate);
+    const byRate = rows.filter(r => r.picked).sort((a, b) => b.rate - a.rate || b.picked - a.picked);
+    const top = byPicked[0];
+    $("statsBody").innerHTML = !stats.played ? `<p>No finished games yet. Play one and your stats will show up here.</p>` : `
+      <dl class="totals">
+        <div><dt>Games played</dt><dd>${stats.played}</dd></div>
+        <div><dt>Games won</dt><dd>${stats.won}</dd></div>
+        <div><dt>Average rounds cleared</dt><dd>${(stats.rounds / stats.played).toFixed(1)}</dd></div>
+      </dl>
+      ${top ? `<h3>Picked most often</h3>
+      <div class="favourite"><div class="card">${inside(top.c)}</div><p><b>${top.picked}</b> ${top.picked === 1 ? "time" : "times"}<br>Seen in ${top.seen}, so picked ${percent(top)} of the time</p></div>
+      <h3>Highest pick rate</h3>
+      <ol class="rates">${byRate.slice(0, 5).map(r => `<li>${thumb(r.c)}<span>${esc(r.c.name)}<small>Picked ${r.picked} of ${r.seen}</small></span><b>${percent(r)}</b></li>`).join("")}</ol>
+      <details><summary>All characters seen (${rows.length})</summary>
+        <table><thead><tr><th>Character</th><th>Seen</th><th>Picked</th><th>Rate</th></tr></thead>
+        <tbody>${byPicked.map(r => `<tr><td>${esc(r.c.name)}</td><td>${r.seen}</td><td>${r.picked}</td><td>${percent(r)}</td></tr>`).join("")}</tbody></table>
+      </details>` : ""}`;
+    $("stats").showModal();
+  }
 
   function render() {
     const { phase, picks, round, board, history } = game;
@@ -202,7 +236,6 @@
     const cleared = history.filter(h => h.won).length;
     const focused = document.activeElement?.id;
 
-    showRecord();
     document.body.classList.toggle("over", over);
     document.body.classList.toggle("bossfight", isBoss(round));
 
@@ -270,6 +303,7 @@
     if (b) pick(+b.id.slice(4));
   });
   $("go").addEventListener("click", go);
+  $("statsBtn").addEventListener("click", showStats);
   $("infoBtn").addEventListener("click", () => $("info").showModal());
   $("helpBtn").addEventListener("click", () => $("help").showModal());
   welcome();
