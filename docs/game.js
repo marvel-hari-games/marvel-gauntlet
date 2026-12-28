@@ -376,7 +376,9 @@
       const busy = game.phase === "reveal" || game.phase === "count";
       return `<li class="${state}${isBoss(i) ? " boss" : ""}${i === game.view ? " viewed" : ""}" title="${esc(o.name)}">${h
         ? `<button class="rung" id="rung${i}" aria-pressed="${i === round}" aria-label="Look back at ${roundName(i).toLowerCase()}: ${esc(o.name)}, ${note.toLowerCase()}" ${busy ? "disabled" : ""}>${body}</button>`
-        : `<div class="rung">${body}</div>`}</li>`;
+        // While looking back, the round still being played is the way back to it.
+        : past ? `<button class="rung" id="rung${i}" aria-label="Back to ${roundName(i).toLowerCase()}: ${esc(o.name)}">${body}</button>`
+        : `<div class="rung" id="rung${i}" tabindex="-1">${body}</div>`}</li>`;
     }).join("");
 
     // A long survival run scrolls sideways. Keep the current round in sight unless looking back.
