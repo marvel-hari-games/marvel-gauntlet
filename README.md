@@ -10,7 +10,7 @@ A browser game. Beat five opponents in a row, getting tougher as the rounds go o
 - Each opponent is revealed only when its round starts. The fifth and last is the boss round.
 - Power levels are hidden during the draft. Pressing **Fight** locks the team in and reveals the scores of the opponent, the two fighters and the team. Nothing else is revealed, even when the run ends.
 - Strong fighters almost never start at the front. They get much more common further back in the queues.
-- Team power is `(a^3.5 + b^3.5)^(1/3.5)`, rounded. It must be higher than the opponent's score. One loss ends the run.
+- Team power is `(a^3.5 + b^3.5)^(1/3.5)`, rounded up. It must be higher than the opponent's score, so a tie means the team fell just short. One loss ends the run.
 - Every gauntlet deal is checked before it is shown, so it can always be won.
 - The **Stats** button shows games played, games won, average rounds cleared, pick counts and opponent records. They are kept in the player's own browser (`localStorage`), so each browser has its own.
 

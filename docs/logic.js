@@ -10,8 +10,9 @@ const LIMITS = [60, 70, 82, 100, 140], CUTOFF = 2;
 const PAIRS = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
 
 // The stronger fighter dominates and the partner adds a boost. A higher exponent makes the boost smaller.
+// Rounding up means a team wins exactly when its power is above the opponent's, so a tie fell just short.
 const EXPONENT = 3.5;
-const teamPower = (a, b) => Math.round((a ** EXPONENT + b ** EXPONENT) ** (1 / EXPONENT));
+const teamPower = (a, b) => Math.ceil((a ** EXPONENT + b ** EXPONENT) ** (1 / EXPONENT));
 
 function shuffle(list, rng) {
   const a = [...list];
