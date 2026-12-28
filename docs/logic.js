@@ -79,7 +79,7 @@ function deal(characters, rng = Math.random, limits = LIMITS) {
 // by bossDrop, whichever leaves them higher, but never below bossFloor. Everyone else scores
 // from low up to bossFrom, on a bell curve around middle; a smaller spread keeps them closer
 // to it. Whoever fights sits out the next few rounds.
-const SURVIVAL = { bossOdds: 10, bossClimb: 3, bossDrop: 30, bossFloor: 15, bossFrom: 80, low: 25, middle: 52, spread: 14, rest: 5 };
+const SURVIVAL = { bossOdds: 10, bossClimb: 3, bossDrop: 25, bossFloor: 10, bossFrom: 80, low: 25, middle: 52, spread: 14, rest: 5 };
 const bossLevel = c => c.score >= SURVIVAL.bossFrom;
 
 // Fighters are dealt on a bell curve too, the same at every place in a lane. A score of peak

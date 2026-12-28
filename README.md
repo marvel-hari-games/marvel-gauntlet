@@ -19,7 +19,7 @@ A browser game. Beat five opponents in a row, getting tougher as the rounds go o
 The **Survival mode** button in the header switches to it, and back again. Switching pauses a run. Drafting, team power and hidden scores work as above, with these differences:
 
 - Rounds keep coming until one is lost. There are no stones; the arena counts the rounds beaten.
-- Any round can be a boss scoring 80 or more. The chance starts at 10%, climbs by 3 points after every round without one, and after a boss at x% resets to the highest of 15, x/2 and x - 30.
+- Any round can be a boss scoring 80 or more. The chance starts at 10%, climbs by 3 points after every round without one, and after a boss at x% resets to the highest of 10, x/2 and x - 25.
 - Other opponents score 25 to 79, on a bell curve around the middle.
 - Fighters are drawn on a bell curve that peaks at a score of 50, whatever their place in the queue. A 20 is half as likely as a 50, and a 100 a third as likely.
 - Nothing is checked in advance, so some rounds cannot be won.
