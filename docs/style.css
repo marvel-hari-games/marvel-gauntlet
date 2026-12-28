@@ -140,6 +140,7 @@ details table{width:100%;border-collapse:collapse;font-size:14px}
 details th,details td{padding:6px 4px;text-align:right;border-bottom:1px solid #21081926}
 details th:first-child,details td:first-child{text-align:left}
 dialog .note{font-size:14px}
+#fighters th{vertical-align:bottom;line-height:1.2}#fighters td:first-child{overflow-wrap:anywhere}
 
 @media(max-width:1080px){
   #arena{grid-template-columns:130px minmax(0,1fr);gap:20px}
@@ -167,5 +168,8 @@ dialog .note{font-size:14px}
   #lanes{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
   .queue span{font-size:13px}.queue li{gap:7px}.thumb{width:36px;height:36px}
 }
-@media(max-width:380px){.yours{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){#fighters table{font-size:13px}#fighters th,#fighters td{padding-inline:2px}}
+@media(max-width:380px){.yours{grid-template-columns:minmax(0,1fr)}
+  #fighters tr{display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
+  #fighters th:first-child,#fighters td:first-child{grid-column:1/-1;border:0;padding-bottom:0}#fighters td:first-child{font-weight:600}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

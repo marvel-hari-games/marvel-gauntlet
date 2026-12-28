@@ -17,7 +17,9 @@
   // gauntlet and best, the most rounds beaten in one run, only by survival. seen and picked count games per character:
   // the ones where they reached the front four, and the ones where they were picked. faced and lostTo
   // count fights per opponent: all of them, and the ones the opponent won.
-  const blank = () => ({ played: 0, won: 0, best: 0, rounds: 0, seen: {}, picked: {}, faced: {}, lostTo: {} });
+  // Survival also keeps totals over every fight per character, in fighters: fights, wins, boss
+  // fights, rounds waited at the front, and the scores of the opponents they were picked against.
+  const blank = () => ({ played: 0, won: 0, best: 0, rounds: 0, seen: {}, picked: {}, faced: {}, lostTo: {}, fighters: {} });
   const saved = { gauntlet: blank(), survival: blank() };
   const loadStats = which => {
     try { saved[which] = { ...saved[which], ...JSON.parse(localStorage.getItem(KEYS[which])) }; } catch {}
@@ -209,6 +211,19 @@
     render();
   }
 
+  function recordFighters(fighters) {
+    const since = Array(LANES).fill(0); // the round in which each lane's front fighter got there
+    game.history.forEach((h, i) => h.picks.forEach((lane, k) => {
+      const f = fighters[h.team[k].name] ||= { fights: 0, won: 0, boss: 0, waited: 0, opponents: 0 };
+      f.fights++;
+      f.won += h.won;
+      f.boss += isBoss(i);
+      f.waited += i - since[lane] + 1; // 1 if picked as soon as they reached the front
+      f.opponents += game.opponents[i].score;
+      since[lane] = i + 1;
+    }));
+  }
+
   function finish(phase) {
     spin = null;
     game.phase = phase;
@@ -227,6 +242,7 @@
       stats.faced[name] = (stats.faced[name] || 0) + 1;
       if (!h.won) stats.lostTo[name] = (stats.lostTo[name] || 0) + 1;
     });
+    if (survival()) recordFighters(stats.fighters);
     try { localStorage.setItem(KEYS[mode], JSON.stringify(stats)); } catch {}
   }
 
@@ -278,6 +294,10 @@
       const faced = stats.faced[c.name], lost = stats.lostTo[c.name] || 0;
       return { c, faced, lost, rate: lost / faced };
     }).sort((a, b) => b.faced - a.faced || b.lost - a.lost);
+    const fighters = CHARACTERS.filter(c => stats.fighters[c.name]).map(c => {
+      const f = stats.fighters[c.name];
+      return { c, ...f, rate: f.won / f.fights, wait: f.waited / f.fights, foe: f.opponents / f.fights };
+    }).sort((a, b) => b.fights - a.fights || b.rate - a.rate);
     const times = n => `${n} ${n === 1 ? "time" : "times"}`;
     const beaten = foes.filter(f => f.lost);
     const deadly = [...beaten].sort((a, b) => b.rate - a.rate || b.lost - a.lost)[0];
@@ -295,6 +315,11 @@
       <details><summary>All characters seen (${rows.length})</summary>
         <table><thead><tr><th>Character</th><th>Seen</th><th>Picked</th><th>Rate</th></tr></thead>
         <tbody>${byPicked.map(r => `<tr><td>${esc(r.c.name)}</td><td>${r.seen}</td><td>${r.picked}</td><td>${percent(r)}</td></tr>`).join("")}</tbody></table>
+      </details>` : ""}
+      ${fighters.length ? `<details id="fighters"><summary>Fighter records (${fighters.length})</summary>
+        <p class="note">Every fight counts here. Wait is the average number of rounds at the front until picked, so 1 means picked straight away. Opponent is the average score they were picked against.</p>
+        <table><thead><tr><th>Fighter</th><th>Fights</th><th>Boss fights</th><th>Wait</th><th>Oppo&shy;nent</th><th>Win rate</th></tr></thead>
+        <tbody>${fighters.map(f => `<tr><td>${esc(f.c.name)}</td><td>${f.fights}</td><td>${f.boss}</td><td>${f.wait.toFixed(1)}</td><td>${f.foe.toFixed(1)}</td><td>${percent(f)}</td></tr>`).join("")}</tbody></table>
       </details>` : ""}
       ${foes.length ? `${deadly ? `<div class="foes">
         <div><h3>Most deadly opponent</h3><div class="card">${inside(deadly.c)}</div>

@@ -24,7 +24,7 @@ The **Survival mode** button in the header switches to it, and back again. Switc
 - Fighters are drawn on a bell curve that peaks at a score of 50, whatever their place in the queue. A 20 is half as likely as a 50, and a 100 a third as likely.
 - Nothing is checked in advance, so some rounds cannot be won.
 - Everyone who fights sits out at least five rounds before they can come back.
-- It has its own stats, with most rounds cleared in place of games won.
+- It has its own stats, with most rounds cleared in place of games won. It also keeps a record for each fighter over every fight: boss fights, average wait at the front until picked, average score of the opponents they were picked against, and win rate.
 
 ## Play it locally
 
