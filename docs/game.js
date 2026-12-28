@@ -10,8 +10,9 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let game, spin, count, ignoreUntil = 0;
   // Kept in this browser and updated when a game finishes. seen and picked count games per character:
-  // the ones where they reached the front four, and the ones where they were picked.
-  let stats = { played: 0, won: 0, rounds: 0, seen: {}, picked: {} };
+  // the ones where they reached the front four, and the ones where they were picked. faced and lostTo
+  // count fights per opponent: all of them, and the ones the opponent won.
+  let stats = { played: 0, won: 0, rounds: 0, seen: {}, picked: {}, faced: {}, lostTo: {} };
   const loadStats = () => {
     try { stats = { ...stats, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
   };
@@ -170,6 +171,11 @@
     stats.rounds += game.history.filter(h => h.won).length;
     for (const name of game.seen) stats.seen[name] = (stats.seen[name] || 0) + 1;
     for (const c of game.history.flatMap(h => h.team)) stats.picked[c.name] = (stats.picked[c.name] || 0) + 1;
+    game.history.forEach((h, i) => {
+      const { name } = game.opponents[i];
+      stats.faced[name] = (stats.faced[name] || 0) + 1;
+      if (!h.won) stats.lostTo[name] = (stats.lostTo[name] || 0) + 1;
+    });
     try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch {}
   }
 
@@ -210,6 +216,12 @@
     const byPicked = [...rows].sort((a, b) => b.picked - a.picked || b.rate - a.rate);
     const byRate = rows.filter(r => r.picked).sort((a, b) => b.rate - a.rate || b.picked - a.picked);
     const top = byPicked[0];
+    const foes = CHARACTERS.filter(c => stats.faced[c.name]).map(c => {
+      const faced = stats.faced[c.name], lost = stats.lostTo[c.name] || 0;
+      return { c, faced, lost, rate: lost / faced };
+    }).sort((a, b) => b.faced - a.faced || b.lost - a.lost);
+    const common = foes[0], times = n => `${n} ${n === 1 ? "time" : "times"}`;
+    const deadly = foes.filter(f => f.lost).sort((a, b) => b.rate - a.rate || b.lost - a.lost)[0];
     $("statsBody").innerHTML = !stats.played ? `<p>No finished games yet. Play one and your stats will show up here.</p>` : `
       <dl class="totals">
         <div><dt>Games played</dt><dd>${stats.played}</dd></div>
@@ -223,6 +235,16 @@
       <details><summary>All characters seen (${rows.length})</summary>
         <table><thead><tr><th>Character</th><th>Seen</th><th>Picked</th><th>Rate</th></tr></thead>
         <tbody>${byPicked.map(r => `<tr><td>${esc(r.c.name)}</td><td>${r.seen}</td><td>${r.picked}</td><td>${percent(r)}</td></tr>`).join("")}</tbody></table>
+      </details>` : ""}
+      ${common ? `<div class="foes">
+        <div><h3>Most common opponent</h3><div class="card">${inside(common.c)}</div>
+          <p><b>${common.faced}</b> ${common.faced === 1 ? "fight" : "fights"}<br>Beat you ${times(common.lost)}</p></div>
+        <div><h3>Most deadly opponent</h3>${deadly ? `<div class="card">${inside(deadly.c)}</div>
+          <p><b>${percent(deadly)}</b> of fights<br>Beat you ${deadly.lost} of ${times(deadly.faced)}</p>` : `<p>Nobody has beaten you yet.</p>`}</div>
+      </div>
+      <details><summary>All opponents faced (${foes.length})</summary>
+        <table><thead><tr><th>Opponent</th><th>Faced</th><th>Beat you</th><th>Rate</th></tr></thead>
+        <tbody>${foes.map(f => `<tr><td>${esc(f.c.name)}</td><td>${f.faced}</td><td>${f.lost}</td><td>${percent(f)}</td></tr>`).join("")}</tbody></table>
       </details>` : ""}`;
     $("stats").showModal();
   }
@@ -306,5 +328,16 @@
   $("statsBtn").addEventListener("click", showStats);
   $("infoBtn").addEventListener("click", () => $("info").showModal());
   $("helpBtn").addEventListener("click", () => $("help").showModal());
+  // Clicking outside an open dialog closes it. Pressing inside and letting go outside,
+  // as when selecting text, does not.
+  for (const d of document.querySelectorAll("dialog")) {
+    let pressedOutside = false;
+    const outside = e => {
+      const r = d.getBoundingClientRect();
+      return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    };
+    d.addEventListener("pointerdown", e => { pressedOutside = outside(e); });
+    d.addEventListener("click", e => { if (pressedOutside && outside(e)) d.close(); });
+  }
   welcome();
 })();

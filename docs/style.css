@@ -102,6 +102,10 @@ dialog h3{font:800 24px/1.1 var(--display);margin:0 0 8px}
 .favourite{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center;margin-bottom:20px}
 .favourite p{margin:0}.favourite p b{font:800 38px/1 var(--display);color:#8a1f45}
 dialog .favourite .n{font-size:14px;left:8px}
+.foes{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:4px 0 8px}
+.foes .card{max-width:130px;margin-bottom:8px}.foes p{margin:0;line-height:1.35}
+.foes p b{font:800 34px/1 var(--display);color:#8a1f45}
+dialog .foes .n{font-size:14px;left:8px}
 dialog .rates{list-style:none;padding:0;margin:0 0 16px}
 .rates li{display:flex;align-items:center;gap:12px}.rates span:not(.face){font-weight:600;line-height:1.25}
 .rates small{display:block;font-size:13px;font-weight:400}.rates b{margin-left:auto;font:800 28px/1 var(--display)}
