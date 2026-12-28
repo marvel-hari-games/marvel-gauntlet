@@ -1,7 +1,7 @@
 // Game rules with no page code, so they can also be tested in Node.
 const ROUNDS = 5, LANES = 4, QUEUE = 3;
 // Opponent score range for each round. Ranges overlap, so an opponent can be weaker than the last.
-const BANDS = [[20, 40], [35, 55], [50, 70], [65, 85], [80, 100]];
+const BANDS = [[25, 40], [35, 55], [50, 70], [65, 85], [80, 100]];
 // How strongly each place in a lane favours weaker fighters: the front, the three
 // queued behind it, then newcomers who join the back. Higher means fewer strong
 // fighters and 0 treats everyone equally.
