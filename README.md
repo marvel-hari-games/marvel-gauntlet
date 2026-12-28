@@ -1,6 +1,6 @@
 # Marvel gauntlet
 
-A browser game. Beat five opponents in a row, each stronger than the last, by drafting two fighters a round from four lanes.
+A browser game. Beat five opponents in a row, getting tougher as the rounds go on, by drafting two fighters a round from four lanes.
 
 ## Rules
 
@@ -8,6 +8,7 @@ A browser game. Beat five opponents in a row, each stronger than the last, by dr
 - Each round, pick two of the four. They fight once, then leave. The next in each queue moves up and a new fighter joins the back.
 - Each opponent is revealed only when its round starts.
 - Power levels are hidden during the draft. Pressing **Fight** locks the team in and reveals the scores of the opponent, the two fighters and the team. Nothing else is revealed, even when the run ends.
+- Strong fighters are rarer at the front and more common further back in the queues.
 - Team power is `cbrt(a³ + b³)`, rounded. It must be higher than the opponent's score. One loss ends the run.
 - Every deal is checked before it is shown, so it can always be won.
 
@@ -28,15 +29,15 @@ The site appears at `https://<username>.github.io/<repository>/` after a minute 
 | Path | What it is |
 |---|---|
 | `docs/` | The whole website |
-| `docs/logic.js` | Rules, team power and opponent score ranges (`BANDS`) |
+| `docs/logic.js` | Rules, team power and opponent score ranges (`BANDS`) and draft odds (`WEAK_BIAS`) |
 | `docs/images/SOURCES.csv` | Where each picture came from |
 | `removed_characters.txt` | Characters kept out of the game, one per line |
 | `images_removed/` | Pictures of those characters |
 | `images_to_fix/` | Blurry pictures left out of the game for now |
 | `build_csv.py` | Turns a VS Battles Wiki export into the two score files |
-| `build_site.py` | Turns the filtered score file and pictures into `docs/characters.js` |
+| `build_site.py` | Adds characters that now have a picture to `docs/characters.js`; never changes the ones already there |
 
-Only characters with a clear picture are in the game. To add one, save its picture as `docs/images/<name>.jpg` and run `python3 build_site.py`, which lists the file names it is looking for.
+Only characters with a clear picture are in the game. To add one, save its picture as `docs/images/<name>.jpg` and run `python3 build_site.py`, which lists the file names it is looking for. Scores can be edited by hand in `docs/characters.js`; the script leaves them alone.
 
 ## Credits
 

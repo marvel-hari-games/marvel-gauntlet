@@ -1,7 +1,11 @@
 // Game rules with no page code, so they can also be tested in Node.
 const ROUNDS = 5, LANES = 4, QUEUE = 3;
-// Opponent score range for each round, lowest to highest.
-const BANDS = [[26, 39], [41, 50], [53, 60], [63, 73], [84, 100]];
+// Opponent score range for each round. Ranges overlap, so an opponent can be weaker than the last.
+const BANDS = [[20, 40], [35, 55], [50, 70], [65, 85], [80, 100]];
+// How strongly each place in a lane favours weaker fighters: the front, the three
+// queued behind it, then newcomers who join the back. Higher means fewer strong
+// fighters and 0 treats everyone equally.
+const WEAK_BIAS = [2.5, 2, 1.6, 1.3, 0.4];
 const PAIRS = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
 
 // Cube-root-of-cubes: the stronger fighter dominates, the partner adds a boost.
@@ -40,17 +44,28 @@ function solve(board, opponents) {
   return null;
 }
 
+// Takes one fighter out of the pool, with odds that fall as their score rises.
+function draw(pool, bias, rng) {
+  const weights = pool.map(c => Math.exp(-bias * (c.score - 20) / 80));
+  let r = rng() * weights.reduce((a, b) => a + b, 0), i = 0;
+  while (i < pool.length - 1 && (r -= weights[i]) > 0) i++;
+  return pool.splice(i, 1)[0];
+}
+
 // Deals until the game can be won with perfect drafting.
-function deal(characters, rng = Math.random) {
+function deal(characters, rng = Math.random, biases = WEAK_BIAS) {
   for (;;) {
     const pool = shuffle(characters, rng);
     const opponents = BANDS.map(([lo, hi]) =>
       pool.splice(pool.findIndex(c => c.score >= lo && c.score <= hi), 1)[0]);
-    const lanes = Array.from({ length: LANES }, () => pool.splice(0, QUEUE + 1));
-    const board = { lanes, deck: pool.splice(0, 2 * ROUNDS) };
+    const lanes = Array.from({ length: LANES }, () => []);
+    for (let place = 0; place <= QUEUE; place++)
+      for (const lane of lanes) lane.push(draw(pool, biases[place], rng));
+    const deck = Array.from({ length: 2 * ROUNDS }, () => draw(pool, biases[QUEUE + 1], rng));
+    const board = { lanes, deck };
     const solution = solve(board, opponents);
     if (solution) return { board, opponents, solution };
   }
 }
 
-if (typeof module !== "undefined") module.exports = { ROUNDS, LANES, QUEUE, BANDS, PAIRS, teamPower, advance, solve, deal };
+if (typeof module !== "undefined") module.exports = { ROUNDS, LANES, QUEUE, BANDS, WEAK_BIAS, PAIRS, teamPower, advance, solve, deal };
