@@ -9,8 +9,9 @@ const BANDS = [[28, 46], [40, 58], [55, 72], [65, 83], [84, 100]];
 const LIMITS = [60, 70, 82, 100, 140], CUTOFF = 2;
 const PAIRS = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
 
-// Cube-root-of-cubes: the stronger fighter dominates, the partner adds a boost.
-const teamPower = (a, b) => Math.round(Math.cbrt(a ** 3 + b ** 3));
+// The stronger fighter dominates and the partner adds a boost. A higher exponent makes the boost smaller.
+const EXPONENT = 3.5;
+const teamPower = (a, b) => Math.round((a ** EXPONENT + b ** EXPONENT) ** (1 / EXPONENT));
 
 function shuffle(list, rng) {
   const a = [...list];
