@@ -5,16 +5,23 @@
   // The gauntlet is empty until a game starts; that adds the Power Stone and each win adds the next.
   const STONES = ["#a03be0", "#2f8bff", "#e5262f", "#ff8a1f", "#27b84a", "#ffe14d"];
   const HUES = ["#8c2f4f", "#a8452f", "#2f5d73", "#6a3b86", "#8a6420", "#2f6b58"];
-  const KEY = "marvel-gauntlet-stats";
+  const KEYS = { gauntlet: "marvel-gauntlet-stats", survival: "marvel-gauntlet-survival-stats" };
+  const DRAFT = "Pick two of the four at the front";
   const SPIN_CARDS = 20, SPIN_MS = 3200, COUNT_MS = 2200;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let game, spin, count, ignoreUntil = 0;
-  // Kept in this browser and updated when a game finishes. seen and picked count games per character:
+  // Each mode keeps its own game, so switching modes only pauses the one you leave.
+  let mode = "gauntlet", game, spin, count, ignoreUntil = 0;
+  const games = {};
+  const survival = () => mode === "survival";
+  // Kept in this browser per mode and updated when a game finishes. won is only used by the
+  // gauntlet and best, the most rounds beaten in one run, only by survival. seen and picked count games per character:
   // the ones where they reached the front four, and the ones where they were picked. faced and lostTo
   // count fights per opponent: all of them, and the ones the opponent won.
-  let stats = { played: 0, won: 0, rounds: 0, seen: {}, picked: {}, faced: {}, lostTo: {} };
-  const loadStats = () => {
-    try { stats = { ...stats, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+  const blank = () => ({ played: 0, won: 0, best: 0, rounds: 0, seen: {}, picked: {}, faced: {}, lostTo: {} });
+  const saved = { gauntlet: blank(), survival: blank() };
+  const loadStats = which => {
+    try { saved[which] = { ...saved[which], ...JSON.parse(localStorage.getItem(KEYS[which])) }; } catch {}
+    return saved[which];
   };
 
   function picture(c) {
@@ -27,9 +34,10 @@
   // Scores are only written to the page once they are revealed.
   const inside = (c, shown) => `${picture(c)}<span class="n">${esc(c.name)}</span>${shown ? `<span class="p">${c.score}</span>` : ""}`;
   const UNKNOWN = `<span class="face" style="--h:#53203f" aria-hidden="true">?</span>`;
-  // The last opponent is the boss.
-  const isBoss = i => i === ROUNDS - 1;
-  const roundName = i => isBoss(i) ? "Boss round" : `Round ${i + 1}`;
+  // The gauntlet's last opponent is the boss. In survival it can be anyone strong enough.
+  const isBoss = i => survival() ? !!game.opponents?.[i] && bossLevel(game.opponents[i]) : i === ROUNDS - 1;
+  const roundName = i => survival() ? `Round ${i + 1}${isBoss(i) ? " boss" : ""}` : isBoss(i) ? "Boss round" : `Round ${i + 1}`;
+  const rounds = n => `${n} ${n === 1 ? "round" : "rounds"}`;
   const resultOf = (h, rival) => {
     const gap = h.power - rival.score;
     return gap > 0 ? `Won by ${gap}.` : gap ? `Lost by ${-gap}.` : "Lost on a tie.";
@@ -48,26 +56,53 @@
     void $("gauntlet").getBoundingClientRect(); // so the Power Stone animates in on every new game
   }
 
-  // The page opens here: nothing is dealt until the player starts.
+  function tally(cleared) {
+    $("tallyCount").textContent = cleared;
+    $("tallyUnit").textContent = `${cleared === 1 ? "round" : "rounds"} beaten`;
+    $("tallyBest").textContent = `Best: ${Math.max(cleared, loadStats("survival").best)}`;
+  }
+
+  // Each mode opens here: nothing is dealt until the player starts.
   function welcome() {
     const unknown = `<div class="card">${UNKNOWN}</div>`;
     game = { phase: "idle" };
+    document.body.classList.remove("over", "bossfight");
     document.body.classList.add("idle");
     emptyGauntlet();
+    $("tally").className = "";
+    tally(0);
     $("foe").innerHTML = unknown;
     $("team").innerHTML = `<div class="slot">First fighter</div><div class="slot">Second fighter</div>`;
     $("bars").innerHTML = bar("Opponent", 0, "") + bar("Your team", 0, "");
-    $("headline").textContent = "The gauntlet is empty";
-    $("detail").textContent = "Beat four opponents and then the boss to fill it.";
-    $("go").textContent = "Start new game";
-    $("ladder").innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<li class="${isBoss(i) ? "boss" : ""}"><div class="rung"><div class="thumb">${UNKNOWN}</div><span>${roundName(i)}</span></div></li>`).join("");
+    $("headline").textContent = survival() ? "How long can you last?" : "The gauntlet is empty";
+    $("detail").textContent = survival() ? "Keep going until someone beats you. Any round can be a boss." : "Beat four opponents and then the boss to fill it.";
+    $("go").textContent = survival() ? "Start survival run" : "Start new game";
+    $("go").disabled = false;
+    $("summary").hidden = true;
+    $("draftTitle").textContent = DRAFT;
+    $("ladder").innerHTML = Array.from({ length: survival() ? 1 : ROUNDS }, (_, i) => `<li class="${isBoss(i) ? "boss" : ""}"><div class="rung"><div class="thumb">${UNKNOWN}</div><span>${roundName(i)}</span></div></li>`).join("");
     $("lanes").innerHTML = `<div class="lane">${unknown}</div>`.repeat(LANES);
+  }
+
+  // Moves to the other mode. A run in progress waits there until the player comes back.
+  function switchMode() {
+    if (game.phase === "count") settle();
+    if (game.phase === "reveal") land();
+    games[mode] = game;
+    mode = survival() ? "gauntlet" : "survival";
+    document.body.classList.toggle("survival", survival());
+    $("modeBtn").textContent = survival() ? "Gauntlet mode" : "Survival mode";
+    if (!games[mode] || games[mode].phase === "idle") return welcome();
+    game = games[mode];
+    game.fresh = [];
+    document.body.classList.remove("idle");
+    render();
   }
 
   function start() {
     document.body.classList.remove("idle", "bossfight");
     emptyGauntlet();
-    game = { ...deal(CHARACTERS), round: 0, picks: [], history: [], fresh: [0, 1, 2, 3], seen: new Set(), view: null };
+    game = { ...(survival() ? dealSurvival : deal)(CHARACTERS), round: 0, picks: [], history: [], fresh: [0, 1, 2, 3], seen: new Set(), view: null };
     noteFront();
     reveal();
   }
@@ -88,7 +123,7 @@
     showArena();
     if (calm.matches) return land();
 
-    const onScreen = new Set([...game.board.lanes.flat(), ...game.opponents.slice(0, game.round + 1)]);
+    const onScreen = new Set([...game.board.lanes.flat(), ...game.opponents.slice(0, game.round + 1).slice(-ROUNDS)]);
     const reel = CHARACTERS.filter(c => !onScreen.has(c)).sort(() => Math.random() - 0.5).slice(0, SPIN_CARDS - 1);
     reel.push(game.opponents[game.round]);
     // Wait for the pictures so the reel isn't blank, but not for long on a slow connection.
@@ -169,7 +204,7 @@
     const won = power > game.opponents[game.round].score;
     game.history.push({ team, power, won, board: game.board, picks: [...game.picks] });
     if (!won) finish("lost");
-    else if (game.round === ROUNDS - 1) finish("champion");
+    else if (!survival() && game.round === ROUNDS - 1) finish("champion");
     else game.phase = "won";
     render();
   }
@@ -177,18 +212,22 @@
   function finish(phase) {
     spin = null;
     game.phase = phase;
-    loadStats(); // another tab may have finished a game since
+    const stats = loadStats(mode); // another tab may have finished a game since
+    const cleared = game.history.filter(h => h.won).length;
     stats.played++;
     if (phase === "champion") stats.won++;
-    stats.rounds += game.history.filter(h => h.won).length;
+    game.record = cleared > stats.best;
+    stats.best = Math.max(stats.best, cleared);
+    stats.rounds += cleared;
     for (const name of game.seen) stats.seen[name] = (stats.seen[name] || 0) + 1;
-    for (const c of game.history.flatMap(h => h.team)) stats.picked[c.name] = (stats.picked[c.name] || 0) + 1;
+    // In a long survival run the same character can come back, but counts once.
+    for (const c of new Set(game.history.flatMap(h => h.team))) stats.picked[c.name] = (stats.picked[c.name] || 0) + 1;
     game.history.forEach((h, i) => {
       const { name } = game.opponents[i];
       stats.faced[name] = (stats.faced[name] || 0) + 1;
       if (!h.won) stats.lostTo[name] = (stats.lostTo[name] || 0) + 1;
     });
-    try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch {}
+    try { localStorage.setItem(KEYS[mode], JSON.stringify(stats)); } catch {}
   }
 
   function go() {
@@ -211,7 +250,12 @@
       fight();
     } else if (game.phase === "won") {
       game.fresh = game.picks;
-      game.board = advance(game.board, game.picks);
+      if (survival()) {
+        const fought = game.history.flatMap((h, i) => [...h.team, game.opponents[i]]);
+        const next = nextSurvival(CHARACTERS, game.board, game.picks, fought);
+        game.board = next.board;
+        game.opponents.push(next.opponent);
+      } else game.board = advance(game.board, game.picks);
       noteFront();
       game.round++;
       game.picks = [];
@@ -219,8 +263,9 @@
     } else start();
   }
 
-  function showStats() {
-    loadStats();
+  function showStats(which) {
+    const stats = loadStats(which);
+    for (const b of $("statsTabs").children) b.setAttribute("aria-pressed", b.dataset.mode === which);
     const rows = CHARACTERS.filter(c => stats.seen[c.name]).map(c => {
       const seen = stats.seen[c.name], picked = stats.picked[c.name] || 0;
       return { c, seen, picked, rate: picked / seen };
@@ -237,10 +282,10 @@
     const beaten = foes.filter(f => f.lost);
     const deadly = [...beaten].sort((a, b) => b.rate - a.rate || b.lost - a.lost)[0];
     const nemesis = [...beaten].sort((a, b) => b.lost - a.lost || b.rate - a.rate)[0];
-    $("statsBody").innerHTML = !stats.played ? `<p>No finished games yet. Play one and your stats will show up here.</p>` : `
+    $("statsBody").innerHTML = !stats.played ? `<p>No finished ${which === "survival" ? "survival runs" : "games"} yet. Play one and your stats will show up here.</p>` : `
       <dl class="totals">
         <div><dt>Games played</dt><dd>${stats.played}</dd></div>
-        <div><dt>Games won</dt><dd>${stats.won}</dd></div>
+        ${which === "survival" ? `<div><dt>Most rounds cleared</dt><dd>${stats.best}</dd></div>` : `<div><dt>Games won</dt><dd>${stats.won}</dd></div>`}
         <div><dt>Average rounds cleared</dt><dd>${(stats.rounds / stats.played).toFixed(1)}</dd></div>
       </dl>
       ${top ? `<h3>Picked most often</h3>
@@ -261,7 +306,7 @@
         <table><thead><tr><th>Opponent</th><th>Faced</th><th>Beat you</th><th>Rate</th></tr></thead>
         <tbody>${foes.map(f => `<tr><td>${esc(f.c.name)}</td><td>${f.faced}</td><td>${f.lost}</td><td>${percent(f)}</td></tr>`).join("")}</tbody></table>
       </details>` : ""}`;
-    $("stats").showModal();
+    if (!$("stats").open) $("stats").showModal();
   }
 
   function render() {
@@ -288,6 +333,9 @@
     $("gauntlet").setAttribute("class", { won: "flash", champion: "flash full", lost: "drained" }[game.phase] || "");
     $("gauntlet").setAttribute("aria-label", `Gauntlet holding ${cleared + 1} of 6 stones`);
 
+    $("tally").className = $("gauntlet").getAttribute("class");
+    if (survival()) tally(cleared);
+
     const beaten = fought?.won;
     $("foe").innerHTML = game.met || past ? `<div class="card${beaten ? " beaten" : ""}">${inside(foe, revealed)}</div>` : `<div class="card">${UNKNOWN}</div>`;
     $("team").innerHTML = [0, 1].map(i => team[i]
@@ -303,10 +351,10 @@
       reveal: [roundName(round), isBoss(round) ? "The boss is coming…" : "Finding your opponent…", "Skip"],
       draft: [`${roundName(round)}: ${foe.name}`, picks.length < 2 ? `Pick ${2 - picks.length} ${picks.length ? "more fighter" : "fighters"}.` : "Fight to lock in your team and reveal the power levels.", "Fight"],
       count: ["Fight!", `${foe.name} against ${team.map(c => c.name).join(" and ")}`, "Skip"],
-      won: [`${foe.name} is beaten`, `Won by ${power - foe.score}. ${isBoss(round + 1) ? "Only the boss is left." : `${ROUNDS - round - 1} still to beat.`}`, isBoss(round + 1) ? "Face the boss" : "Next round"],
-      lost: [`${foe.name} wins`, `${power === foe.score ? "A tie is a loss." : `Lost by ${foe.score - power}.`} You beat ${cleared} of 5.`, "Play again"],
+      won: [`${foe.name} is beaten`, `Won by ${power - foe.score}. ${survival() ? "Next up could be anyone." : isBoss(round + 1) ? "Only the boss is left." : `${ROUNDS - round - 1} still to beat.`}`, !survival() && isBoss(round + 1) ? "Face the boss" : "Next round"],
+      lost: [`${foe.name} wins`, `${power === foe.score ? "A tie is a loss." : `Lost by ${foe.score - power}.`} ${survival() ? `You beat ${rounds(cleared)}.${game.record ? " That is your best run yet." : ""}` : `You beat ${cleared} of 5.`}`, "Play again"],
       champion: ["The gauntlet is yours", `Won by ${power - foe.score}. You beat the boss and all five rounds.`, "Play again"],
-      past: [`${roundName(round)}: ${foe.name}`, past && `${resultOf(past, foe)} You are looking back at this round.`, over ? "Back to the result" : `Back to ${roundName(game.round).toLowerCase()}`],
+      past: [`${roundName(round)}: ${foe.name}`, past && `${resultOf(past, foe)} You are looking back at this round.`, over ? "Back to the result" : `Back to ${survival() ? `round ${game.round + 1}` : roundName(game.round).toLowerCase()}`],
     }[phase];
     if ($("headline").textContent !== text[0]) {
       $("headline").textContent = text[0];
@@ -318,6 +366,7 @@
     $("go").textContent = text[2];
     $("go").disabled = phase === "draft" && picks.length < 2;
 
+    const scrolled = $("ladder").scrollLeft;
     $("ladder").innerHTML = game.opponents.map((o, i) => {
       // Later opponents stay unknown until their round starts, even after a loss.
       if (i > game.round || (i === game.round && !game.met)) return `<li class="${i === game.round && !over ? "now" : ""}${isBoss(i) ? " boss" : ""}"><div class="rung"><div class="thumb">${UNKNOWN}</div><span>${roundName(i)}</span></div></li>`;
@@ -329,6 +378,9 @@
         ? `<button class="rung" id="rung${i}" aria-pressed="${i === round}" aria-label="Look back at ${roundName(i).toLowerCase()}: ${esc(o.name)}, ${note.toLowerCase()}" ${busy ? "disabled" : ""}>${body}</button>`
         : `<div class="rung">${body}</div>`}</li>`;
     }).join("");
+
+    // A long survival run scrolls sideways. Keep the current round in sight unless looking back.
+    $("ladder").scrollLeft = past ? scrolled : $("ladder").scrollWidth;
 
     // Once the run is over, list every round fought.
     $("summary").hidden = !over || !!past;
@@ -342,7 +394,7 @@
       </li>`;
     }).join("");
 
-    $("draftTitle").textContent = past ? "The fighters you chose from" : "Pick two of the four at the front";
+    $("draftTitle").textContent = past ? "The fighters you chose from" : DRAFT;
     $("lanes").innerHTML = board.lanes.map((lane, i) => `
       <div class="lane${game.fresh.includes(i) ? " fresh" : ""}">
         <button class="card" id="lane${i}" aria-pressed="${picks.includes(i)}" ${phase === "draft" ? "" : "disabled"}>${inside(lane[0], revealed && picks.includes(i))}</button>
@@ -366,7 +418,11 @@
     if (b) look(+b.id.slice(4));
   });
   $("go").addEventListener("click", go);
-  $("statsBtn").addEventListener("click", showStats);
+  $("modeBtn").addEventListener("click", switchMode);
+  $("statsBtn").addEventListener("click", () => showStats(mode));
+  $("statsTabs").addEventListener("click", e => {
+    if (e.target.dataset.mode) showStats(e.target.dataset.mode);
+  });
   $("infoBtn").addEventListener("click", () => $("info").showModal());
   $("helpBtn").addEventListener("click", () => $("help").showModal());
   // Clicking outside an open dialog closes it. Pressing inside and letting go outside,

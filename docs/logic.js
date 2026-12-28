@@ -46,13 +46,16 @@ function solve(board, opponents) {
   return null;
 }
 
-// Takes one fighter out of the pool, rarely one scoring above the limit.
-function draw(pool, limit, rng) {
-  const weights = pool.map(c => 1 / (1 + Math.exp((c.score - limit) / CUTOFF)));
+// Takes one character out of the pool. The higher the weight, the likelier.
+function take(pool, weight, rng) {
+  const weights = pool.map(weight);
   let r = rng() * weights.reduce((a, b) => a + b, 0), i = 0;
   while (i < pool.length - 1 && (r -= weights[i]) > 0) i++;
   return pool.splice(i, 1)[0];
 }
+
+// Takes one fighter out of the pool, rarely one scoring above the limit.
+const draw = (pool, limit, rng) => take(pool, c => 1 / (1 + Math.exp((c.score - limit) / CUTOFF)), rng);
 
 // Deals until the game can be won with perfect drafting.
 function deal(characters, rng = Math.random, limits = LIMITS) {
@@ -70,4 +73,37 @@ function deal(characters, rng = Math.random, limits = LIMITS) {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { ROUNDS, LANES, QUEUE, BANDS, LIMITS, PAIRS, teamPower, advance, solve, deal };
+// Survival mode: rounds keep coming until one is lost, and nothing is checked in advance.
+// Each round has a bossChance of being against someone scoring bossFrom or more. Otherwise
+// the opponent scores from low up to bossFrom, on a bell curve around middle; a smaller
+// spread keeps them closer to the middle. Everyone who fights sits out the next few rounds.
+const SURVIVAL = { bossChance: 0.2, bossFrom: 80, low: 25, middle: 52, spread: 14, rest: 5 };
+const bossLevel = c => c.score >= SURVIVAL.bossFrom;
+
+// Half the power means twice the chance, at every place in a lane.
+const recruit = (pool, rng) => take(pool, c => 1 / c.score, rng);
+
+function challenger(characters, busy, rng) {
+  const boss = rng() < SURVIVAL.bossChance;
+  const level = characters.filter(c => boss ? bossLevel(c) : c.score >= SURVIVAL.low && !bossLevel(c));
+  const free = level.filter(c => !busy.has(c));
+  return take(free.length ? free : level,
+    c => boss ? 1 : Math.exp(-(((c.score - SURVIVAL.middle) / SURVIVAL.spread) ** 2) / 2), rng);
+}
+
+function dealSurvival(characters, rng = Math.random) {
+  const pool = [...characters];
+  const lanes = Array.from({ length: LANES }, () => Array.from({ length: QUEUE + 1 }, () => recruit(pool, rng)));
+  return { board: { lanes, deck: [] }, opponents: [challenger(characters, new Set(lanes.flat()), rng)] };
+}
+
+// fought lists everyone who has fought so far, three a round, latest last.
+function nextSurvival(characters, board, picks, fought, rng = Math.random) {
+  const busy = new Set([...board.lanes.flat(), ...fought.slice(-3 * SURVIVAL.rest)]);
+  const pool = characters.filter(c => !busy.has(c));
+  const deck = picks.map(() => recruit(pool, rng));
+  deck.forEach(c => busy.add(c));
+  return { board: advance({ lanes: board.lanes, deck }, picks), opponent: challenger(characters, busy, rng) };
+}
+
+if (typeof module !== "undefined") module.exports = { SURVIVAL, bossLevel, dealSurvival, nextSurvival, ROUNDS, LANES, QUEUE, BANDS, LIMITS, PAIRS, teamPower, advance, solve, deal };

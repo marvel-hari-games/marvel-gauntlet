@@ -14,6 +14,7 @@
 <body>
 <header>
   <h1>Marvel gauntlet</h1>
+  <button id="modeBtn">Survival mode</button>
   <button id="helpBtn" class="quiet">How to play</button>
   <button id="statsBtn" class="quiet">Stats</button>
   <button id="infoBtn" class="quiet">Info</button>
@@ -44,6 +45,8 @@
         <ellipse cx="36" cy="166" rx="10" ry="12"/><ellipse cx="124" cy="148" rx="21" ry="26"/>
       </g>
     </svg>
+
+    <div id="tally"><b id="tallyCount">0</b><span id="tallyUnit">rounds beaten</span><span id="tallyBest">Best: 0</span></div>
 
     <div id="duel">
       <div id="foe"></div>
@@ -86,14 +89,24 @@
     <li>To look back at a finished round, click it in the strip of opponents.</li>
   </ol>
   <p><b>Team power</b> combines both scores, and the stronger fighter counts most: 60 and 60 make 73, but 71 and 20 make only 71. (Raise both scores to the power 3.5, add them, then take the 3.5th root.)</p>
-  <p>Every deal can be won. Strong fighters almost never start at the front but are much more common further back, so plan which queues to move along.</p>
+  <p>Every gauntlet can be won. Strong fighters almost never start at the front but are much more common further back, so plan which queues to move along.</p>
+  <h3>Survival mode</h3>
+  <p>You draft and fight the same way, but the rounds keep coming until you lose one. Try to beat as many as you can.</p>
+  <ul>
+    <li>Every round has a 20% chance of being a boss, scoring 80 or more. Other opponents score from 25 to 79, mostly around the middle.</li>
+    <li>Fighters are dealt at random, and the stronger they are, the less often they appear. Their place in the queue makes no difference.</li>
+    <li>Nothing is checked in advance, so some rounds can’t be won.</li>
+    <li>Everyone who fights sits out at least five rounds, then can come back.</li>
+  </ul>
+  <p>Switching modes pauses your run until you switch back.</p>
   <form method="dialog"><button>Got it</button></form>
 </dialog>
 
 <dialog id="stats">
   <h2>Your stats</h2>
+  <div id="statsTabs" role="group" aria-label="Game mode"><button data-mode="gauntlet">Gauntlet</button><button data-mode="survival">Survival</button></div>
   <div id="statsBody"></div>
-  <p class="note">Only finished games count, and opponents only once you fight them. A character is seen once per game when they reach the front four. Stats are saved in this browser only.</p>
+  <p class="note">Only finished games count, and opponents only once you fight them. A character is seen once per game when they reach the front four. Each mode has its own stats, saved in this browser only.</p>
   <form method="dialog"><button>Close</button></form>
 </dialog>
 

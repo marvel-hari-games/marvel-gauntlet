@@ -16,8 +16,14 @@ h1{font-size:34px;margin-right:auto}
 #credit{color:var(--soft);font-size:14px;font-weight:600;white-space:nowrap;margin-left:6px}
 
 #arena{display:grid;grid-template-columns:210px minmax(0,1fr);gap:36px;align-items:center;padding-block:20px;background:linear-gradient(#7d2743,var(--coral))}
+.survival #arena{background:linear-gradient(#0f3140,#176a5f)}
 .bossfight #arena{background:linear-gradient(#1c0626,#a3142f)}
 #gauntlet{width:100%;transition:filter .8s}
+.survival #gauntlet{display:none}
+#tally{display:none;justify-items:center;text-align:center;font-weight:600;line-height:1.3;transition:filter .8s}
+.survival #tally{display:grid}
+#tally b{font:800 132px/.9 var(--display);color:var(--sun)}#tallyUnit{font-size:18px}#tallyBest{font-size:15px;font-weight:400}
+#tally.flash{animation:flash .9s ease-out}#tally.drained{filter:grayscale(1) brightness(.75)}
 #gauntlet.flash{animation:flash .9s ease-out}
 #gauntlet.full{filter:drop-shadow(0 0 14px var(--sun));animation:flash .9s ease-out 4}
 #gauntlet.drained{filter:grayscale(1) brightness(.6)}
@@ -59,6 +65,8 @@ h1{font-size:34px;margin-right:auto}
 
 #ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--deep)}
 #ladder li{border-bottom:4px solid transparent;color:var(--soft)}
+.survival #ladder{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:21.5%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#ffffff66 transparent}
+.survival .rung:focus-visible{outline-offset:-3px}
 .rung{display:flex;align-items:center;gap:10px;width:100%;height:100%;padding:10px 8px;border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
 button.rung:hover:enabled,#ladder .viewed{background:#ffffff1f;color:var(--ink)}
 #ladder .viewed{box-shadow:inset 0 0 0 2px var(--ink)}
@@ -107,10 +115,13 @@ footer{padding-block:20px;background:var(--deep);color:var(--soft);font-size:14p
 footer p{max-width:80ch}
 dialog{max-width:min(560px,calc(100% - 32px));border:0;border-radius:16px;padding:24px;background:var(--ink);color:var(--deep)}
 dialog::backdrop{background:#160410cc}
-dialog h2{font-size:34px;margin-bottom:8px}dialog ol{list-style:decimal;padding-left:1.3em;margin:12px 0}dialog li{margin-bottom:8px}dialog p{margin-bottom:14px}
+dialog h2{font-size:34px;margin-bottom:8px}dialog ol,dialog ul{list-style:decimal;padding-left:1.3em;margin:12px 0}dialog ul{list-style:disc}dialog li{margin-bottom:8px}dialog p{margin-bottom:14px}
 dialog a{color:#8a1f45;overflow-wrap:anywhere}
 dialog button{background:var(--wine);color:var(--ink)}
 dialog h3{font:800 24px/1.1 var(--display);margin:0 0 8px}
+#statsTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 16px}
+#statsTabs button{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px #21081966}
+#statsTabs [aria-pressed=true]{background:var(--wine);color:var(--ink)}
 .totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 20px}
 .totals div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .totals dt{font-size:14px;line-height:1.25}.totals dd{margin:0;font:800 48px/1 var(--display);color:#8a1f45}
@@ -137,10 +148,11 @@ dialog .note{font-size:14px}
   .face{font-size:60px}
 }
 @media(max-width:760px){
-  header{flex-wrap:wrap;gap:8px}h1{font-size:26px}.quiet{padding-inline:12px;font-size:15px;order:3}#credit{font-size:13px;order:1}
+  header{flex-wrap:wrap;gap:8px}h1{font-size:26px}.quiet,#modeBtn{padding-inline:10px;font-size:14px;order:3}#credit{font-size:13px;order:1}
   header::before{content:"";flex-basis:100%;order:2}
   #arena{display:block;position:relative;padding-block:14px}
-  #gauntlet{position:absolute;left:16px;bottom:14px;width:92px}#score{padding-left:104px}
+  #gauntlet,#tally{position:absolute;left:16px;bottom:14px;width:92px}
+  #tally b{font-size:76px}#tallyUnit,#tallyBest{font-size:13px}#score{padding-left:104px}
   .bar{grid-template-columns:68px minmax(0,1fr) 34px;gap:8px;font-size:13px}.bar b{font-size:26px}
   #duel{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   #foe{order:1}#team{order:2;grid-column:span 2;gap:10px}#score{order:3;grid-column:1/-1;min-height:112px}
