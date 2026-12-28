@@ -306,6 +306,18 @@
       return `<li class="${state}${isBoss(i) ? " boss" : ""}" title="${esc(o.name)}">${thumb(o)}<span>${esc(o.name)}<small>${note}</small></span>${h ? `<b>${o.score}</b>` : ""}</li>`;
     }).join("");
 
+    // Between rounds and at the end, list every round fought so far.
+    $("summary").hidden = !revealed;
+    $("rounds").innerHTML = !revealed ? "" : history.map((h, i) => {
+      const rival = game.opponents[i], gap = Math.abs(h.power - rival.score);
+      const fighter = c => `<div class="fighter">${thumb(c)}<span>${esc(c.name)}</span><b>${c.score}</b></div>`;
+      return `<li class="${h.won ? "won" : "lost"}">
+        <h3>${roundName(i)}<small>${h.won ? `Won by ${gap}` : gap ? `Lost by ${gap}` : "Lost on a tie"}</small></h3>
+        <div class="side"><h4>Opponent</h4>${fighter(rival)}</div>
+        <div class="side yours"><h4>Your team: <b>${h.power}</b></h4>${h.team.map(fighter).join("")}</div>
+      </li>`;
+    }).join("");
+
     $("lanes").innerHTML = board.lanes.map((lane, i) => `
       <div class="lane${game.fresh.includes(i) ? " fresh" : ""}">
         <button class="card" id="lane${i}" aria-pressed="${picks.includes(i)}" ${phase === "draft" ? "" : "disabled"}>${inside(lane[0], revealed && picks.includes(i))}</button>
