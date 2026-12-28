@@ -19,9 +19,10 @@
   // gauntlet and best, the most rounds beaten in one run, only by survival. seen and picked count games per character:
   // the ones where they reached the front four, and the ones where they were picked. faced and lostTo
   // count fights per opponent: all of them, and the ones the opponent won.
+  // overshoot adds up how far the team beat the opponent by, over the rounds counted in beaten.
   // Survival also keeps totals over every fight per character, in fighters: fights, wins, boss
   // fights, rounds waited at the front, and the scores of the opponents they were picked against.
-  const blank = () => ({ played: 0, won: 0, best: 0, rounds: 0, seen: {}, picked: {}, faced: {}, lostTo: {}, fighters: {} });
+  const blank = () => ({ played: 0, won: 0, best: 0, rounds: 0, seen: {}, picked: {}, faced: {}, lostTo: {}, fighters: {}, beaten: 0, overshoot: 0 });
   const saved = { gauntlet: blank(), survival: blank() };
   const loadStats = which => {
     try { saved[which] = { ...saved[which], ...JSON.parse(localStorage.getItem(KEYS[which])) }; } catch {}
@@ -239,6 +240,8 @@
     game.record = cleared > stats.best;
     stats.best = Math.max(stats.best, cleared);
     stats.rounds += cleared;
+    stats.beaten += cleared;
+    game.history.forEach((h, i) => { if (h.won) stats.overshoot += h.power - game.opponents[i].score; });
     for (const name of game.seen) stats.seen[name] = (stats.seen[name] || 0) + 1;
     // In a long survival run the same character can come back, but counts once.
     for (const c of new Set(game.history.flatMap(h => h.team))) stats.picked[c.name] = (stats.picked[c.name] || 0) + 1;
@@ -312,6 +315,7 @@
         <div><dt>Games played</dt><dd>${stats.played}</dd></div>
         ${which === "survival" ? `<div><dt>Most rounds cleared</dt><dd>${stats.best}</dd></div>` : `<div><dt>Games won</dt><dd>${stats.won}</dd></div>`}
         <div><dt>Average rounds cleared</dt><dd>${(stats.rounds / stats.played).toFixed(1)}</dd></div>
+        <div><dt>Average overshoot</dt><dd>${stats.beaten ? (stats.overshoot / stats.beaten).toFixed(1) : "–"}</dd></div>
       </dl>
       ${top ? `<h3>Picked most often</h3>
       <div class="favourite"><div class="card">${inside(top.c)}</div><p><b>${top.picked}</b> ${top.picked === 1 ? "time" : "times"}<br>Seen in ${top.seen}, so picked ${percent(top)} of the time</p></div>

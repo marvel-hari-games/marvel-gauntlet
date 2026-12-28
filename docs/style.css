@@ -125,7 +125,7 @@ dialog h3{font:800 24px/1.1 var(--display);margin:0 0 8px}
 #statsTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 16px}
 #statsTabs button{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px #21081966}
 #statsTabs [aria-pressed=true]{background:var(--wine);color:var(--ink)}
-.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 20px}
+.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 20px}
 .totals div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .totals dt{font-size:14px;line-height:1.25}.totals dd{margin:0;font:800 48px/1 var(--display);color:#8a1f45}
 .favourite{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;align-items:center;margin-bottom:20px}
@@ -171,7 +171,7 @@ dialog .note{font-size:14px}
   #lanes{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
   .queue span{font-size:13px}.queue li{gap:7px}.thumb{width:36px;height:36px}
 }
-@media(max-width:480px){#fighters table{font-size:13px}#fighters th,#fighters td{padding-inline:2px}}
+@media(max-width:480px){.totals{grid-template-columns:1fr 1fr}#fighters table{font-size:13px}#fighters th,#fighters td{padding-inline:2px}}
 @media(max-width:380px){.yours{grid-template-columns:minmax(0,1fr)}
   #fighters tr{display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
   #fighters th:first-child,#fighters td:first-child{grid-column:1/-1;border:0;padding-bottom:0}#fighters td:first-child{font-weight:600}}
