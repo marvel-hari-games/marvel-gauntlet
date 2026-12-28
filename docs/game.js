@@ -30,6 +30,10 @@
   // The last opponent is the boss.
   const isBoss = i => i === ROUNDS - 1;
   const roundName = i => isBoss(i) ? "Boss round" : `Round ${i + 1}`;
+  const resultOf = (h, rival) => {
+    const gap = h.power - rival.score;
+    return gap > 0 ? `Won by ${gap}.` : gap ? `Lost by ${-gap}.` : "Lost on a tie.";
+  };
   const thumb = c => `<div class="thumb">${picture(c)}</div>`;
   const bar = (label, value, colour) =>
     `<div class="bar"><span>${label}</span><i style="--w:${Math.min(100, value / 1.26)}%;--c:${colour}"></i><b>${value || "–"}</b></div>`;
@@ -56,14 +60,14 @@
     $("headline").textContent = "The gauntlet is empty";
     $("detail").textContent = "Beat four opponents and then the boss to fill it.";
     $("go").textContent = "Start new game";
-    $("ladder").innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<li class="${isBoss(i) ? "boss" : ""}"><div class="thumb">${UNKNOWN}</div><span>${roundName(i)}</span></li>`).join("");
+    $("ladder").innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<li class="${isBoss(i) ? "boss" : ""}"><div class="rung"><div class="thumb">${UNKNOWN}</div><span>${roundName(i)}</span></div></li>`).join("");
     $("lanes").innerHTML = `<div class="lane">${unknown}</div>`.repeat(LANES);
   }
 
   function start() {
     document.body.classList.remove("idle", "bossfight");
     emptyGauntlet();
-    game = { ...deal(CHARACTERS), round: 0, picks: [], history: [], fresh: [0, 1, 2, 3], seen: new Set() };
+    game = { ...deal(CHARACTERS), round: 0, picks: [], history: [], fresh: [0, 1, 2, 3], seen: new Set(), view: null };
     noteFront();
     reveal();
   }
@@ -108,8 +112,16 @@
     $("foe").firstElementChild.classList.add("landed");
   }
 
+  // Looks back at a finished round. The game itself waits, with any picks kept.
+  function look(i) {
+    game.view = i === game.view || i === game.round ? null : i;
+    game.fresh = [];
+    render();
+    showArena();
+  }
+
   function pick(lane) {
-    if (game.phase !== "draft") return;
+    if (game.phase !== "draft" || game.view !== null) return;
     const at = game.picks.indexOf(lane);
     if (at >= 0) game.picks.splice(at, 1);
     else {
@@ -155,7 +167,7 @@
     const team = game.picks.map(i => game.board.lanes[i][0]);
     const power = teamPower(team[0].score, team[1].score);
     const won = power > game.opponents[game.round].score;
-    game.history.push({ team, power, won });
+    game.history.push({ team, power, won, board: game.board, picks: [...game.picks] });
     if (!won) finish("lost");
     else if (game.round === ROUNDS - 1) finish("champion");
     else game.phase = "won";
@@ -181,6 +193,7 @@
 
   function go() {
     if (performance.now() < ignoreUntil) return;
+    if (game.phase !== "idle" && game.view !== null) return look(game.view);
     if (game.phase === "count") {
       if (performance.now() - count.started > 400) {
         settle();
@@ -250,15 +263,19 @@
   }
 
   function render() {
-    const { phase, picks, round, board, history } = game;
+    // The arena and lanes show the round being looked back at, if any. The gauntlet and
+    // strip always show the game as it stands.
+    const { history } = game, past = game.view === null ? null : history[game.view];
+    const phase = past ? "past" : game.phase, round = past ? game.view : game.round;
+    const { picks, board } = past || game;
     const foe = game.opponents[round], team = picks.map(i => board.lanes[i][0]);
     const power = team.length === 2 ? teamPower(team[0].score, team[1].score) : team[0]?.score || 0;
     const fought = history[round], revealed = !!fought; // only a fought round shows its scores
-    const over = phase === "lost" || phase === "champion";
+    const over = game.phase === "lost" || game.phase === "champion";
     const cleared = history.filter(h => h.won).length;
     const focused = document.activeElement?.id;
 
-    document.body.classList.toggle("over", over);
+    document.body.classList.toggle("over", over && !past);
     document.body.classList.toggle("bossfight", isBoss(round));
 
     [...$("stones").children].forEach((s, i) => {
@@ -266,13 +283,13 @@
       s.style.fill = i <= cleared ? STONES[i] : "";
       s.classList.toggle("new", i === cleared && (!had || s.classList.contains("new")));
     });
-    $("gauntlet").setAttribute("class", { won: "flash", champion: "flash full", lost: "drained" }[phase] || "");
+    $("gauntlet").setAttribute("class", { won: "flash", champion: "flash full", lost: "drained" }[game.phase] || "");
     $("gauntlet").setAttribute("aria-label", `Gauntlet holding ${cleared + 1} of 6 stones`);
 
     const beaten = fought?.won;
-    $("foe").innerHTML = game.met ? `<div class="card${beaten ? " beaten" : ""}">${inside(foe, revealed)}</div>` : `<div class="card">${UNKNOWN}</div>`;
+    $("foe").innerHTML = game.met || past ? `<div class="card${beaten ? " beaten" : ""}">${inside(foe, revealed)}</div>` : `<div class="card">${UNKNOWN}</div>`;
     $("team").innerHTML = [0, 1].map(i => team[i]
-      ? `<div class="card${phase === "lost" ? " beaten" : ""}">${inside(team[i], revealed)}</div>`
+      ? `<div class="card${fought && !beaten ? " beaten" : ""}">${inside(team[i], revealed)}</div>`
       : `<div class="slot">${i ? "Second" : "First"} fighter</div>`).join("");
     $("bars").classList.toggle("counting", phase === "count");
     [[foe.score, "#ffd84a"], [power, fought?.won ? "#7fe08a" : "#fff3e6"]].forEach(([v, c], i) => {
@@ -287,6 +304,7 @@
       won: [`${foe.name} is beaten`, `Won by ${power - foe.score}. ${isBoss(round + 1) ? "Only the boss is left." : `${ROUNDS - round - 1} still to beat.`}`, isBoss(round + 1) ? "Face the boss" : "Next round"],
       lost: [`${foe.name} wins`, `${power === foe.score ? "A tie is a loss." : `Lost by ${foe.score - power}.`} You beat ${cleared} of 5.`, "Play again"],
       champion: ["The gauntlet is yours", `Won by ${power - foe.score}. You beat the boss and all five rounds.`, "Play again"],
+      past: [`${roundName(round)}: ${foe.name}`, past && `${resultOf(past, foe)} You are looking back at this round.`, over ? "Back to the result" : `Back to ${roundName(game.round).toLowerCase()}`],
     }[phase];
     if ($("headline").textContent !== text[0]) {
       $("headline").textContent = text[0];
@@ -300,30 +318,35 @@
 
     $("ladder").innerHTML = game.opponents.map((o, i) => {
       // Later opponents stay unknown until their round starts, even after a loss.
-      if (i > round || (i === round && !game.met)) return `<li class="${i === round && !over ? "now" : ""}${isBoss(i) ? " boss" : ""}"><div class="thumb">${UNKNOWN}</div><span>${roundName(i)}</span></li>`;
-      const h = history[i], state = h ? (h.won ? "won" : "lost") : i === round && !over ? "now" : "";
+      if (i > game.round || (i === game.round && !game.met)) return `<li class="${i === game.round && !over ? "now" : ""}${isBoss(i) ? " boss" : ""}"><div class="rung"><div class="thumb">${UNKNOWN}</div><span>${roundName(i)}</span></div></li>`;
+      const h = history[i], state = h ? (h.won ? "won" : "lost") : i === game.round && !over ? "now" : "";
       const note = h ? `${h.won ? "Beaten" : "Lost"} with ${h.power}` : roundName(i);
-      return `<li class="${state}${isBoss(i) ? " boss" : ""}" title="${esc(o.name)}">${thumb(o)}<span>${esc(o.name)}<small>${note}</small></span>${h ? `<b>${o.score}</b>` : ""}</li>`;
+      const body = `${thumb(o)}<span>${esc(o.name)}<small>${note}</small></span>${h ? `<b>${o.score}</b>` : ""}`;
+      const busy = game.phase === "reveal" || game.phase === "count";
+      return `<li class="${state}${isBoss(i) ? " boss" : ""}${i === game.view ? " viewed" : ""}" title="${esc(o.name)}">${h
+        ? `<button class="rung" id="rung${i}" aria-pressed="${i === round}" aria-label="Look back at ${roundName(i).toLowerCase()}: ${esc(o.name)}, ${note.toLowerCase()}" ${busy ? "disabled" : ""}>${body}</button>`
+        : `<div class="rung">${body}</div>`}</li>`;
     }).join("");
 
     // Once the run is over, list every round fought.
-    $("summary").hidden = !over;
+    $("summary").hidden = !over || !!past;
     $("rounds").innerHTML = !over ? "" : history.map((h, i) => {
-      const rival = game.opponents[i], gap = Math.abs(h.power - rival.score);
+      const rival = game.opponents[i];
       const fighter = c => `<div class="fighter">${thumb(c)}<span>${esc(c.name)}</span><b>${c.score}</b></div>`;
       return `<li class="${h.won ? "won" : "lost"}">
-        <h3>${roundName(i)}<small>${h.won ? `Won by ${gap}` : gap ? `Lost by ${gap}` : "Lost on a tie"}</small></h3>
+        <h3>${roundName(i)}<small>${resultOf(h, rival).slice(0, -1)}</small></h3>
         <div class="side"><h4>Opponent</h4>${fighter(rival)}</div>
         <div class="side yours"><h4>Your team: <b>${h.power}</b></h4>${h.team.map(fighter).join("")}</div>
       </li>`;
     }).join("");
 
+    $("draftTitle").textContent = past ? "The fighters you chose from" : "Pick two of the four at the front";
     $("lanes").innerHTML = board.lanes.map((lane, i) => `
       <div class="lane${game.fresh.includes(i) ? " fresh" : ""}">
         <button class="card" id="lane${i}" aria-pressed="${picks.includes(i)}" ${phase === "draft" ? "" : "disabled"}>${inside(lane[0], revealed && picks.includes(i))}</button>
         <ol class="queue" aria-label="Next in line">${lane.slice(1).map(c => `<li>${thumb(c)}<span>${esc(c.name)}</span></li>`).join("")}</ol>
       </div>`).join("");
-    if (focused?.startsWith("lane")) $(focused).focus({ preventScroll: true });
+    if (/^(lane|rung)/.test(focused)) $(focused)?.focus({ preventScroll: true });
   }
 
   // Load every picture once, up front, for the cards and the opponent reel.
@@ -335,6 +358,10 @@
   $("lanes").addEventListener("click", e => {
     const b = e.target.closest("button.card");
     if (b) pick(+b.id.slice(4));
+  });
+  $("ladder").addEventListener("click", e => {
+    const b = e.target.closest("button.rung");
+    if (b) look(+b.id.slice(4));
   });
   $("go").addEventListener("click", go);
   $("statsBtn").addEventListener("click", showStats);

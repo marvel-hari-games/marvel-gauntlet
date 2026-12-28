@@ -2,6 +2,7 @@
 const CHARACTERS = [
 {"name": "K.E.V.I.N.", "score": 100, "tier": "1-C", "image": "kevin.jpg"},
 {"name": "Loki", "score": 100, "tier": "1-C", "image": "loki-variant-l1130.jpg"},
+{"name": "Dr Doom (Off-Screen)", "score": 100, "tier": "1-C", "image": "dr-doom.jpg"},
 {"name": "The Watcher", "score": 99, "tier": "Low 1-C", "image": "the-watcher.jpg"},
 {"name": "Infinity Ultron", "score": 99, "tier": "Low 1-C", "image": "infinity-ultron.jpg"},
 {"name": "Eternity", "score": 93, "tier": "Low 2-C", "image": "eternity.jpg"},

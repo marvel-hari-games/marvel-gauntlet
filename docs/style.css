@@ -58,11 +58,14 @@ h1{font-size:34px;margin-right:auto}
 .beaten{filter:grayscale(1) brightness(.6)}
 
 #ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--deep)}
-#ladder li{display:flex;align-items:center;gap:10px;padding:10px 8px;border-bottom:4px solid transparent;color:var(--soft)}
+#ladder li{border-bottom:4px solid transparent;color:var(--soft)}
+.rung{display:flex;align-items:center;gap:10px;width:100%;height:100%;padding:10px 8px;border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
+button.rung:hover:enabled,#ladder .viewed{background:#ffffff1f;color:var(--ink)}
+#ladder .viewed{box-shadow:inset 0 0 0 2px var(--ink)}
 #ladder .now{color:var(--ink);background:var(--plum);border-color:var(--sun)}
 #ladder .won{border-color:var(--win)}#ladder .lost{border-color:var(--coral)}
 #ladder .boss .thumb{box-shadow:0 0 0 3px #ff4b5c}
-#ladder .boss>span{font-weight:600}
+#ladder .boss .rung>span{font-weight:600}
 #ladder b{margin-left:auto;font:800 28px/1 var(--display)}
 #ladder span,.queue span{font-size:14px;line-height:1.2}
 #ladder small{display:block;font-size:13px;opacity:.85}
@@ -145,7 +148,7 @@ dialog .note{font-size:14px}
   #go:disabled{color:var(--soft);box-shadow:0 0 0 2px #ffffff40,0 6px 24px #000a}
   footer{padding-bottom:90px}
   #ladder{padding-inline:8px}
-  #ladder li{flex-direction:column;gap:4px;padding:8px 2px;text-align:center}#ladder b{margin:0;font-size:24px}#ladder li>span{display:none}
+  .rung{flex-direction:column;gap:4px;padding:8px 2px;text-align:center}#ladder b{margin:0;font-size:24px}.rung>span{display:none}
   #rounds li{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px}
   #rounds h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px}#rounds small{margin:0}
   .yours{gap:6px 14px}.fighter{gap:7px;font-size:13px}
