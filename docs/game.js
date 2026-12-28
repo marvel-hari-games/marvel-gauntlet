@@ -302,7 +302,7 @@
     const fighters = CHARACTERS.filter(c => stats.fighters[c.name]).map(c => {
       const f = stats.fighters[c.name];
       return { c, ...f, rate: f.won / f.fights, wait: f.waited / f.fights, foe: f.opponents / f.fights };
-    }).sort((a, b) => b.fights - a.fights || b.rate - a.rate);
+    }).sort((a, b) => b.foe - a.foe || b.fights - a.fights);
     const times = n => `${n} ${n === 1 ? "time" : "times"}`;
     const beaten = foes.filter(f => f.lost);
     const deadly = [...beaten].sort((a, b) => b.rate - a.rate || b.lost - a.lost)[0];
