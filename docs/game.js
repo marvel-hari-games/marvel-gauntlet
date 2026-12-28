@@ -9,6 +9,8 @@
   const DRAFT = "Pick two of the four at the front";
   const SPIN_CARDS = 20, SPIN_MS = 3200, COUNT_MS = 2200;
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  // With Speedrun ticked, opponents and scores appear at once in both modes.
+  const instant = () => calm.matches || $("speedrun").checked;
   // Each mode keeps its own game, so switching modes only pauses the one you leave.
   let mode = "gauntlet", game, spin, count, ignoreUntil = 0;
   const games = {};
@@ -113,7 +115,7 @@
 
   const showArena = () => {
     // On a phone the arena can be scrolled out of view above the cards.
-    if ($("arena").getBoundingClientRect().top < 0) $("arena").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
+    if ($("arena").getBoundingClientRect().top < 0) $("arena").scrollIntoView({ behavior: instant() ? "auto" : "smooth" });
   };
 
   // Each round opens by running through characters and slowing to a stop on the opponent.
@@ -123,7 +125,7 @@
     game.met = false;
     render();
     showArena();
-    if (calm.matches) return land();
+    if (instant()) return land();
 
     const onScreen = new Set([...game.board.lanes.flat(), ...game.opponents.slice(0, game.round + 1).slice(-ROUNDS)]);
     const reel = CHARACTERS.filter(c => !onScreen.has(c)).sort(() => Math.random() - 0.5).slice(0, SPIN_CARDS - 1);
@@ -183,7 +185,10 @@
     game.phase = "count";
     render();
     showArena();
-    if (calm.matches) return settle();
+    if (instant()) {
+      if ($("speedrun").checked) ignoreUntil = performance.now() + 250; // so a double-click on Fight still shows the result
+      return settle();
+    }
     const step = now => {
       if (count !== mine) return;
       const t = Math.min(1, Math.max(0, now - mine.started) / COUNT_MS);
@@ -445,6 +450,12 @@
     if (b) look(+b.id.slice(4));
   });
   $("go").addEventListener("click", go);
+  $("speedrun").addEventListener("change", () => {
+    document.body.classList.toggle("speedrun", $("speedrun").checked);
+    if (!$("speedrun").checked) return;
+    if (game.phase === "reveal") land();
+    if (game.phase === "count") settle();
+  });
   $("modeBtn").addEventListener("click", switchMode);
   $("statsBtn").addEventListener("click", () => showStats(mode));
   $("statsTabs").addEventListener("click", e => {
