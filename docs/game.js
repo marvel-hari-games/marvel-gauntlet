@@ -21,6 +21,9 @@
   // Scores are only written to the page once they are revealed.
   const inside = (c, shown) => `${picture(c)}<span class="n">${esc(c.name)}</span>${shown ? `<span class="p">${c.score}</span>` : ""}`;
   const UNKNOWN = `<span class="face" style="--h:#53203f" aria-hidden="true">?</span>`;
+  // The last opponent is the boss.
+  const isBoss = i => i === ROUNDS - 1;
+  const roundName = i => isBoss(i) ? "Boss round" : `Round ${i + 1}`;
   const thumb = c => `<div class="thumb">${picture(c)}</div>`;
   const bar = (label, value, colour) =>
     `<div class="bar"><span>${label}</span><i style="--w:${Math.min(100, value / 1.26)}%;--c:${colour}"></i><b>${value || "–"}</b></div>`;
@@ -46,14 +49,14 @@
     $("team").innerHTML = `<div class="slot">First fighter</div><div class="slot">Second fighter</div>`;
     $("bars").innerHTML = bar("Opponent", 0, "") + bar("Your team", 0, "");
     $("headline").textContent = "The gauntlet is empty";
-    $("detail").textContent = "Beat five opponents in a row to fill it.";
+    $("detail").textContent = "Beat four opponents and then the boss to fill it.";
     $("go").textContent = "Start new game";
-    $("ladder").innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<li><div class="thumb">${UNKNOWN}</div><span>Round ${i + 1}</span></li>`).join("");
+    $("ladder").innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<li class="${isBoss(i) ? "boss" : ""}"><div class="thumb">${UNKNOWN}</div><span>${roundName(i)}</span></li>`).join("");
     $("lanes").innerHTML = `<div class="lane">${unknown}</div>`.repeat(LANES);
   }
 
   function start() {
-    document.body.classList.remove("idle");
+    document.body.classList.remove("idle", "bossfight");
     emptyGauntlet();
     game = { ...deal(CHARACTERS), round: 0, picks: [], history: [], fresh: [0, 1, 2, 3] };
     reveal();
@@ -201,6 +204,7 @@
 
     showRecord();
     document.body.classList.toggle("over", over);
+    document.body.classList.toggle("bossfight", isBoss(round));
 
     [...$("stones").children].forEach((s, i) => {
       const had = s.style.fill !== "";
@@ -222,18 +226,18 @@
     });
 
     const text = {
-      reveal: [`Round ${round + 1}`, "Finding your opponent…", "Skip"],
-      draft: [`Round ${round + 1}: ${foe.name}`, picks.length < 2 ? `Pick ${2 - picks.length} ${picks.length ? "more fighter" : "fighters"}.` : "Fight to lock in your team and reveal the power levels.", "Fight"],
+      reveal: [roundName(round), isBoss(round) ? "The boss is coming…" : "Finding your opponent…", "Skip"],
+      draft: [`${roundName(round)}: ${foe.name}`, picks.length < 2 ? `Pick ${2 - picks.length} ${picks.length ? "more fighter" : "fighters"}.` : "Fight to lock in your team and reveal the power levels.", "Fight"],
       count: ["Fight!", `${foe.name} against ${team.map(c => c.name).join(" and ")}`, "Skip"],
-      won: [`${foe.name} is beaten`, `Won by ${power - foe.score}, with ${ROUNDS - round - 1} still to beat.`, "Next round"],
+      won: [`${foe.name} is beaten`, `Won by ${power - foe.score}. ${isBoss(round + 1) ? "Only the boss is left." : `${ROUNDS - round - 1} still to beat.`}`, isBoss(round + 1) ? "Face the boss" : "Next round"],
       lost: [`${foe.name} wins`, `${power === foe.score ? "A tie is a loss." : `Lost by ${foe.score - power}.`} You beat ${cleared} of 5.`, "Play again"],
-      champion: ["The gauntlet is yours", `Won by ${power - foe.score}. You beat all five opponents.`, "Play again"],
+      champion: ["The gauntlet is yours", `Won by ${power - foe.score}. You beat the boss and all five rounds.`, "Play again"],
     }[phase];
     if ($("headline").textContent !== text[0]) {
       $("headline").textContent = text[0];
       $("headline").classList.remove("stamp");
       void $("headline").offsetWidth;
-      if (phase !== "reveal") $("headline").classList.add("stamp");
+      if (phase !== "reveal" || isBoss(round)) $("headline").classList.add("stamp");
     }
     $("detail").textContent = text[1];
     $("go").textContent = text[2];
@@ -241,10 +245,10 @@
 
     $("ladder").innerHTML = game.opponents.map((o, i) => {
       // Later opponents stay unknown until their round starts, even after a loss.
-      if (i > round || (i === round && !game.met)) return `<li class="${i === round && !over ? "now" : ""}"><div class="thumb">${UNKNOWN}</div><span>Round ${i + 1}</span></li>`;
+      if (i > round || (i === round && !game.met)) return `<li class="${i === round && !over ? "now" : ""}${isBoss(i) ? " boss" : ""}"><div class="thumb">${UNKNOWN}</div><span>${roundName(i)}</span></li>`;
       const h = history[i], state = h ? (h.won ? "won" : "lost") : i === round && !over ? "now" : "";
-      const note = h ? `${h.won ? "Beaten" : "Lost"} with ${h.power}` : `Round ${i + 1}`;
-      return `<li class="${state}" title="${esc(o.name)}">${thumb(o)}<span>${esc(o.name)}<small>${note}</small></span>${h ? `<b>${o.score}</b>` : ""}</li>`;
+      const note = h ? `${h.won ? "Beaten" : "Lost"} with ${h.power}` : roundName(i);
+      return `<li class="${state}${isBoss(i) ? " boss" : ""}" title="${esc(o.name)}">${thumb(o)}<span>${esc(o.name)}<small>${note}</small></span>${h ? `<b>${o.score}</b>` : ""}</li>`;
     }).join("");
 
     $("lanes").innerHTML = board.lanes.map((lane, i) => `

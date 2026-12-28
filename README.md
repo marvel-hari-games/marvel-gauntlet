@@ -6,7 +6,7 @@ A browser game. Beat five opponents in a row, getting tougher as the rounds go o
 
 - Four fighters stand at the front, with three more queued behind each.
 - Each round, pick two of the four. They fight once, then leave. The next in each queue moves up and a new fighter joins the back.
-- Each opponent is revealed only when its round starts.
+- Each opponent is revealed only when its round starts. The fifth and last is the boss round.
 - Power levels are hidden during the draft. Pressing **Fight** locks the team in and reveals the scores of the opponent, the two fighters and the team. Nothing else is revealed, even when the run ends.
 - Strong fighters are rarer at the front and more common further back in the queues.
 - Team power is `cbrt(a³ + b³)`, rounded. It must be higher than the opponent's score. One loss ends the run.

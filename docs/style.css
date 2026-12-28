@@ -17,6 +17,7 @@ h1{font-size:34px}
 #credit{color:var(--soft);font-size:14px;font-weight:600;white-space:nowrap;margin-left:6px}
 
 #arena{display:grid;grid-template-columns:210px minmax(0,1fr);gap:36px;align-items:center;padding-block:20px;background:linear-gradient(#7d2743,var(--coral))}
+.bossfight #arena{background:linear-gradient(#1c0626,#a3142f)}
 #gauntlet{width:100%;transition:filter .8s}
 #gauntlet.flash{animation:flash .9s ease-out}
 #gauntlet.full{filter:drop-shadow(0 0 14px var(--sun));animation:flash .9s ease-out 4}
@@ -53,12 +54,16 @@ h1{font-size:34px}
 .strip .card{height:100%;aspect-ratio:auto;border-radius:0}
 .landed{animation:land .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes land{0%{transform:scale(1.12);box-shadow:0 0 0 6px var(--sun)}100%{transform:none;box-shadow:0 0 0 0 transparent}}
+.bossfight #foe>.card{outline:4px solid #ff4b5c}
+.bossfight #foe>.card::before{content:"Boss";position:absolute;z-index:2;top:8px;left:8px;background:#ff4b5c;color:#1c0626;font-size:14px;font-weight:600;padding:3px 10px;border-radius:6px}
 .beaten{filter:grayscale(1) brightness(.6)}
 
 #ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--deep)}
 #ladder li{display:flex;align-items:center;gap:10px;padding:10px 8px;border-bottom:4px solid transparent;color:var(--soft)}
 #ladder .now{color:var(--ink);background:var(--plum);border-color:var(--sun)}
 #ladder .won{border-color:var(--win)}#ladder .lost{border-color:var(--coral)}
+#ladder .boss .thumb{box-shadow:0 0 0 3px #ff4b5c}
+#ladder .boss>span{font-weight:600}
 #ladder b{margin-left:auto;font:800 28px/1 var(--display)}
 #ladder span,.queue span{font-size:14px;line-height:1.2}
 #ladder small{display:block;font-size:13px;opacity:.85}
