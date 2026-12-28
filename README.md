@@ -19,8 +19,9 @@ A browser game. Beat five opponents in a row, getting tougher as the rounds go o
 The **Survival mode** button in the header switches to it, and back again. Switching pauses a run. Drafting, team power and hidden scores work as above, with these differences:
 
 - Rounds keep coming until one is lost. There are no stones; the arena counts the rounds beaten.
-- Each round has a 20% chance of being a boss scoring 80 or more. Other opponents score 25 to 79, on a bell curve around the middle.
-- Fighters are drawn with odds of one over their score, whatever their place in the queue.
+- Any round can be a boss scoring 80 or more. The chance starts at 10%, climbs by 3 points after every round without one, and after a boss at x% resets to the highest of 15, x/2 and x - 30.
+- Other opponents score 25 to 79, on a bell curve around the middle.
+- Fighters are drawn on a bell curve that peaks at a score of 50, whatever their place in the queue. A 20 is half as likely as a 50, and a 100 a third as likely.
 - Nothing is checked in advance, so some rounds cannot be won.
 - Everyone who fights sits out at least five rounds before they can come back.
 - It has its own stats, with most rounds cleared in place of games won.
@@ -42,7 +43,7 @@ The site appears at `https://<username>.github.io/<repository>/` after a minute 
 | Path | What it is |
 |---|---|
 | `docs/` | The whole website |
-| `docs/logic.js` | Rules, team power and opponent score ranges (`BANDS`) and draft odds (`LIMITS`), and the survival settings (`SURVIVAL`) |
+| `docs/logic.js` | Rules, team power and opponent score ranges (`BANDS`) and draft odds (`LIMITS`), and the survival settings (`SURVIVAL` and `DRAFT_CURVE`) |
 | `docs/images/SOURCES.csv` | Where each picture came from |
 | `removed_characters.txt` | Characters kept out of the game, one per line |
 | `images_removed/` | Pictures of those characters |

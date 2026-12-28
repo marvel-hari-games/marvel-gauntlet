@@ -11,7 +11,7 @@ button:disabled{cursor:default}
 .quiet:hover{background:#ffffff1f}
 header,#arena,#ladder,#summary,#draft,footer{padding-inline:max(16px,calc((100vw - 1200px)/2))}
 
-header{display:flex;align-items:center;gap:12px;padding-block:10px;background:var(--deep)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-block:10px;background:var(--deep)}
 h1{font-size:34px;margin-right:auto}
 #credit{color:var(--soft);font-size:14px;font-weight:600;white-space:nowrap;margin-left:6px}
 

@@ -252,7 +252,7 @@
       game.fresh = game.picks;
       if (survival()) {
         const fought = game.history.flatMap((h, i) => [...h.team, game.opponents[i]]);
-        const next = nextSurvival(CHARACTERS, game.board, game.picks, fought);
+        const next = nextSurvival(CHARACTERS, game.board, game.picks, game.opponents, fought);
         game.board = next.board;
         game.opponents.push(next.opponent);
       } else game.board = advance(game.board, game.picks);

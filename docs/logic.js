@@ -74,17 +74,30 @@ function deal(characters, rng = Math.random, limits = LIMITS) {
 }
 
 // Survival mode: rounds keep coming until one is lost, and nothing is checked in advance.
-// Each round has a bossChance of being against someone scoring bossFrom or more. Otherwise
-// the opponent scores from low up to bossFrom, on a bell curve around middle; a smaller
-// spread keeps them closer to the middle. Everyone who fights sits out the next few rounds.
-const SURVIVAL = { bossChance: 0.2, bossFrom: 80, low: 25, middle: 52, spread: 14, rest: 5 };
+// A boss is anyone scoring bossFrom or more. The odds of meeting one, in percent, start at
+// bossOdds and climb by bossClimb after every other round. After a boss they halve or fall
+// by bossDrop, whichever leaves them higher, but never below bossFloor. Everyone else scores
+// from low up to bossFrom, on a bell curve around middle; a smaller spread keeps them closer
+// to it. Whoever fights sits out the next few rounds.
+const SURVIVAL = { bossOdds: 10, bossClimb: 3, bossDrop: 30, bossFloor: 15, bossFrom: 80, low: 25, middle: 52, spread: 14, rest: 5 };
 const bossLevel = c => c.score >= SURVIVAL.bossFrom;
 
-// Half the power means twice the chance, at every place in a lane.
-const recruit = (pool, rng) => take(pool, c => 1 / c.score, rng);
+// Fighters are dealt on a bell curve too, the same at every place in a lane. A score of peak
+// is likeliest, and each side falls so that the given score is that fraction as likely.
+const DRAFT_CURVE = { peak: 50, below: { score: 20, odds: 1 / 2 }, above: { score: 100, odds: 1 / 3 } };
+function draftOdds(score) {
+  const { peak, below, above } = DRAFT_CURVE, side = score < peak ? below : above;
+  return side.odds ** (((score - peak) / (side.score - peak)) ** 2);
+}
+const recruit = (pool, rng) => take(pool, c => draftOdds(c.score), rng);
 
-function challenger(characters, busy, rng) {
-  const boss = rng() < SURVIVAL.bossChance;
+// The odds for the round after the given opponents.
+const nextBossOdds = opponents => opponents.reduce((odds, c) => bossLevel(c)
+  ? Math.max(SURVIVAL.bossFloor, odds / 2, odds - SURVIVAL.bossDrop)
+  : Math.min(100, odds + SURVIVAL.bossClimb), SURVIVAL.bossOdds);
+
+function challenger(characters, busy, odds, rng) {
+  const boss = rng() * 100 < odds;
   const level = characters.filter(c => boss ? bossLevel(c) : c.score >= SURVIVAL.low && !bossLevel(c));
   const free = level.filter(c => !busy.has(c));
   return take(free.length ? free : level,
@@ -94,16 +107,16 @@ function challenger(characters, busy, rng) {
 function dealSurvival(characters, rng = Math.random) {
   const pool = [...characters];
   const lanes = Array.from({ length: LANES }, () => Array.from({ length: QUEUE + 1 }, () => recruit(pool, rng)));
-  return { board: { lanes, deck: [] }, opponents: [challenger(characters, new Set(lanes.flat()), rng)] };
+  return { board: { lanes, deck: [] }, opponents: [challenger(characters, new Set(lanes.flat()), nextBossOdds([]), rng)] };
 }
 
-// fought lists everyone who has fought so far, three a round, latest last.
-function nextSurvival(characters, board, picks, fought, rng = Math.random) {
+// opponents lists those met so far, and fought everyone who has fought, three a round, latest last.
+function nextSurvival(characters, board, picks, opponents, fought, rng = Math.random) {
   const busy = new Set([...board.lanes.flat(), ...fought.slice(-3 * SURVIVAL.rest)]);
   const pool = characters.filter(c => !busy.has(c));
   const deck = picks.map(() => recruit(pool, rng));
   deck.forEach(c => busy.add(c));
-  return { board: advance({ lanes: board.lanes, deck }, picks), opponent: challenger(characters, busy, rng) };
+  return { board: advance({ lanes: board.lanes, deck }, picks), opponent: challenger(characters, busy, nextBossOdds(opponents), rng) };
 }
 
-if (typeof module !== "undefined") module.exports = { SURVIVAL, bossLevel, dealSurvival, nextSurvival, ROUNDS, LANES, QUEUE, BANDS, LIMITS, PAIRS, teamPower, advance, solve, deal };
+if (typeof module !== "undefined") module.exports = { SURVIVAL, DRAFT_CURVE, draftOdds, bossLevel, nextBossOdds, dealSurvival, nextSurvival, ROUNDS, LANES, QUEUE, BANDS, LIMITS, PAIRS, teamPower, advance, solve, deal };
