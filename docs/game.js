@@ -306,9 +306,9 @@
       return `<li class="${state}${isBoss(i) ? " boss" : ""}" title="${esc(o.name)}">${thumb(o)}<span>${esc(o.name)}<small>${note}</small></span>${h ? `<b>${o.score}</b>` : ""}</li>`;
     }).join("");
 
-    // Between rounds and at the end, list every round fought so far.
-    $("summary").hidden = !revealed;
-    $("rounds").innerHTML = !revealed ? "" : history.map((h, i) => {
+    // Once the run is over, list every round fought.
+    $("summary").hidden = !over;
+    $("rounds").innerHTML = !over ? "" : history.map((h, i) => {
       const rival = game.opponents[i], gap = Math.abs(h.power - rival.score);
       const fighter = c => `<div class="fighter">${thumb(c)}<span>${esc(c.name)}</span><b>${c.score}</b></div>`;
       return `<li class="${h.won ? "won" : "lost"}">
