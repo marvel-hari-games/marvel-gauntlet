@@ -233,8 +233,10 @@
       const faced = stats.faced[c.name], lost = stats.lostTo[c.name] || 0;
       return { c, faced, lost, rate: lost / faced };
     }).sort((a, b) => b.faced - a.faced || b.lost - a.lost);
-    const common = foes[0], times = n => `${n} ${n === 1 ? "time" : "times"}`;
-    const deadly = foes.filter(f => f.lost).sort((a, b) => b.rate - a.rate || b.lost - a.lost)[0];
+    const times = n => `${n} ${n === 1 ? "time" : "times"}`;
+    const beaten = foes.filter(f => f.lost);
+    const deadly = [...beaten].sort((a, b) => b.rate - a.rate || b.lost - a.lost)[0];
+    const nemesis = [...beaten].sort((a, b) => b.lost - a.lost || b.rate - a.rate)[0];
     $("statsBody").innerHTML = !stats.played ? `<p>No finished games yet. Play one and your stats will show up here.</p>` : `
       <dl class="totals">
         <div><dt>Games played</dt><dd>${stats.played}</dd></div>
@@ -249,12 +251,12 @@
         <table><thead><tr><th>Character</th><th>Seen</th><th>Picked</th><th>Rate</th></tr></thead>
         <tbody>${byPicked.map(r => `<tr><td>${esc(r.c.name)}</td><td>${r.seen}</td><td>${r.picked}</td><td>${percent(r)}</td></tr>`).join("")}</tbody></table>
       </details>` : ""}
-      ${common ? `<div class="foes">
-        <div><h3>Most common opponent</h3><div class="card">${inside(common.c)}</div>
-          <p><b>${common.faced}</b> ${common.faced === 1 ? "fight" : "fights"}<br>Beat you ${times(common.lost)}</p></div>
-        <div><h3>Most deadly opponent</h3>${deadly ? `<div class="card">${inside(deadly.c)}</div>
-          <p><b>${percent(deadly)}</b> of fights<br>Beat you ${deadly.lost} of ${times(deadly.faced)}</p>` : `<p>Nobody has beaten you yet.</p>`}</div>
-      </div>
+      ${foes.length ? `${deadly ? `<div class="foes">
+        <div><h3>Most deadly opponent</h3><div class="card">${inside(deadly.c)}</div>
+          <p><b>${percent(deadly)}</b> of fights<br>Beat you ${deadly.lost} of ${times(deadly.faced)}</p></div>
+        <div><h3>Beat you most often</h3><div class="card">${inside(nemesis.c)}</div>
+          <p><b>${nemesis.lost}</b> ${nemesis.lost === 1 ? "time" : "times"}<br>In ${nemesis.faced} ${nemesis.faced === 1 ? "fight" : "fights"}, so ${percent(nemesis)}</p></div>
+      </div>` : `<h3>Most deadly opponent</h3><p>Nobody has beaten you yet.</p>`}
       <details><summary>All opponents faced (${foes.length})</summary>
         <table><thead><tr><th>Opponent</th><th>Faced</th><th>Beat you</th><th>Rate</th></tr></thead>
         <tbody>${foes.map(f => `<tr><td>${esc(f.c.name)}</td><td>${f.faced}</td><td>${f.lost}</td><td>${percent(f)}</td></tr>`).join("")}</tbody></table>
