@@ -297,7 +297,7 @@
     const percent = r => Math.round(r.rate * 100) + "%";
     const byPicked = [...rows].sort((a, b) => b.picked - a.picked || b.rate - a.rate);
     const byRate = rows.filter(r => r.picked).sort((a, b) => b.rate - a.rate || b.picked - a.picked);
-    const top = byPicked[0];
+    const top = which === "gauntlet" && byPicked[0]; // survival has fighter records instead
     const foes = CHARACTERS.filter(c => stats.faced[c.name]).map(c => {
       const faced = stats.faced[c.name], lost = stats.lostTo[c.name] || 0;
       return { c, faced, lost, rate: lost / faced };
@@ -306,6 +306,11 @@
       const f = stats.fighters[c.name];
       return { c, ...f, rate: f.won / f.fights, wait: f.waited / f.fights, foe: f.opponents / f.fights };
     }).sort((a, b) => b.foe - a.foe || b.fights - a.fights);
+    // Fighters are rated by the average score of the opponents they were picked against.
+    const best = fighters[0];
+    const worst = fighters.filter(f => f !== best).sort((a, b) => a.foe - b.foe || b.fights - a.fights)[0];
+    const rated = (title, f) => `<div><h3>${title}</h3><div class="card">${inside(f.c)}</div>
+          <p><b>${f.foe.toFixed(1)}</b><br>Average opponent over ${f.fights} ${f.fights === 1 ? "fight" : "fights"}, winning ${percent(f)}</p></div>`;
     const times = n => `${n} ${n === 1 ? "time" : "times"}`;
     const beaten = foes.filter(f => f.lost);
     const deadly = [...beaten].sort((a, b) => b.rate - a.rate || b.lost - a.lost)[0];
@@ -325,6 +330,10 @@
         <table><thead><tr><th>Character</th><th>Seen</th><th>Picked</th><th>Rate</th></tr></thead>
         <tbody>${byPicked.map(r => `<tr><td>${esc(r.c.name)}</td><td>${r.seen}</td><td>${r.picked}</td><td>${percent(r)}</td></tr>`).join("")}</tbody></table>
       </details>` : ""}
+      ${worst ? `<div class="foes" id="rated">
+        ${rated("Highest rated", best)}
+        ${rated("Lowest rated", worst)}
+      </div>` : ""}
       ${fighters.length ? `<details id="fighters"><summary>Fighter records (${fighters.length})</summary>
         <p class="note">Every fight counts here. Wait is the average number of rounds at the front until picked, so 1 means picked straight away. Opponent is the average score they were picked against.</p>
         <table><thead><tr><th>Fighter</th><th>Fights</th><th>Boss fights</th><th>Wait</th><th>Oppo&shy;nent</th><th>Win rate</th></tr></thead>
