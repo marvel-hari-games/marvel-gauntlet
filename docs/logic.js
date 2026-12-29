@@ -76,11 +76,12 @@ function deal(characters, rng = Math.random, limits = LIMITS) {
 
 // Survival mode: rounds keep coming until one is lost, and nothing is checked in advance.
 // A boss is anyone scoring bossFrom or more. The odds of meeting one, in percent, start at
-// bossOdds and climb by bossClimb after every other round. After a boss they halve or fall
+// bossOdds and climb by bossClimb after every other round. The climb itself grows by 1 for
+// every climbEvery rounds played, bosses included. After a boss the odds halve or fall
 // by bossDrop, whichever leaves them higher, but never below bossFloor. Everyone else scores
 // from low up to bossFrom, on a bell curve around middle; a smaller spread keeps them closer
 // to it. Whoever fights sits out the next few rounds.
-const SURVIVAL = { bossOdds: 10, bossClimb: 3, bossDrop: 25, bossFloor: 10, bossFrom: 80, low: 25, middle: 52, spread: 14, rest: 5 };
+const SURVIVAL = { bossOdds: 10, bossClimb: 3, climbEvery: 10, bossDrop: 25, bossFloor: 10, bossFrom: 80, low: 25, middle: 52, spread: 14, rest: 5 };
 const bossLevel = c => c.score >= SURVIVAL.bossFrom;
 
 // Fighters are dealt on a bell curve too, the same at every place in a lane. A score of peak
@@ -93,9 +94,9 @@ function draftOdds(score) {
 const recruit = (pool, rng) => take(pool, c => draftOdds(c.score), rng);
 
 // The odds for the round after the given opponents.
-const nextBossOdds = opponents => opponents.reduce((odds, c) => bossLevel(c)
+const nextBossOdds = opponents => opponents.reduce((odds, c, i) => bossLevel(c)
   ? Math.max(SURVIVAL.bossFloor, odds / 2, odds - SURVIVAL.bossDrop)
-  : Math.min(100, odds + SURVIVAL.bossClimb), SURVIVAL.bossOdds);
+  : Math.min(100, odds + SURVIVAL.bossClimb + Math.floor(i / SURVIVAL.climbEvery)), SURVIVAL.bossOdds);
 
 function challenger(characters, busy, odds, rng) {
   const boss = rng() * 100 < odds;
