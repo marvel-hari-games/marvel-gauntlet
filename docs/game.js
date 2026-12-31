@@ -311,6 +311,7 @@
     const worst = fighters.filter(f => f !== best).sort((a, b) => a.foe - b.foe || b.fights - a.fights)[0];
     const rated = (title, f) => `<div><h3>${title}</h3><div class="card">${inside(f.c)}</div>
           <p><b>${f.foe.toFixed(1)}</b><br>Average opponent over ${f.fights} ${f.fights === 1 ? "fight" : "fights"}, winning ${percent(f)}</p></div>`;
+    const search = what => `<input type="search" class="search" placeholder="Search ${what}" aria-label="Search ${what}" autocomplete="off" spellcheck="false"><p class="none" role="status"></p>`;
     const times = n => `${n} ${n === 1 ? "time" : "times"}`;
     const beaten = foes.filter(f => f.lost);
     const deadly = [...beaten].sort((a, b) => b.rate - a.rate || b.lost - a.lost)[0];
@@ -336,6 +337,7 @@
       </div>` : ""}
       ${fighters.length ? `<details id="fighters"><summary>Fighter records (${fighters.length})</summary>
         <p class="note">Every fight counts here. Wait is the average number of rounds at the front until picked, so 1 means picked straight away. Opponent is the average score they were picked against.</p>
+        ${search("fighters")}
         <table><thead><tr><th>Fighter</th><th>Fights</th><th>Boss fights</th><th>Wait</th><th>Oppo&shy;nent</th><th>Win rate</th></tr></thead>
         <tbody>${fighters.map(f => `<tr><td>${esc(f.c.name)}</td><td>${f.fights}</td><td>${f.boss}</td><td>${f.wait.toFixed(1)}</td><td>${f.foe.toFixed(1)}</td><td>${percent(f)}</td></tr>`).join("")}</tbody></table>
       </details>` : ""}
@@ -346,6 +348,7 @@
           <p><b>${nemesis.lost}</b> ${nemesis.lost === 1 ? "time" : "times"}<br>In ${nemesis.faced} ${nemesis.faced === 1 ? "fight" : "fights"}, so ${percent(nemesis)}</p></div>
       </div>` : `<h3>Most deadly opponent</h3><p>Nobody has beaten you yet.</p>`}
       <details><summary>All opponents faced (${foes.length})</summary>
+        ${search("opponents")}
         <table><thead><tr><th>Opponent</th><th>Faced</th><th>Beat you</th><th>Rate</th></tr></thead>
         <tbody>${foes.map(f => `<tr><td>${esc(f.c.name)}</td><td>${f.faced}</td><td>${f.lost}</td><td>${percent(f)}</td></tr>`).join("")}</tbody></table>
       </details>` : ""}`;
@@ -471,6 +474,18 @@
   });
   $("modeBtn").addEventListener("click", switchMode);
   $("statsBtn").addEventListener("click", () => showStats(mode));
+  // Searching a table keeps the rows whose name contains the text, whatever the case.
+  $("statsBody").addEventListener("input", e => {
+    if (!e.target.matches(".search")) return;
+    const text = e.target.value.trim().toLowerCase(), box = e.target.closest("details");
+    let found = 0;
+    for (const row of box.querySelectorAll("tbody tr")) {
+      row.hidden = !row.cells[0].textContent.toLowerCase().includes(text);
+      if (!row.hidden) found++;
+    }
+    box.querySelector("table").hidden = !found;
+    box.querySelector(".none").textContent = found ? "" : "No matches.";
+  });
   $("statsTabs").addEventListener("click", e => {
     if (e.target.dataset.mode) showStats(e.target.dataset.mode);
   });

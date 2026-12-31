@@ -143,6 +143,10 @@ details table{width:100%;border-collapse:collapse;font-size:14px}
 details th,details td{padding:6px 4px;text-align:right;border-bottom:1px solid #21081926}
 details th:first-child,details td:first-child{text-align:left}
 dialog .note{font-size:14px}
+.search{display:block;width:min(240px,100%);margin:0 0 8px;padding:7px 10px;font:16px/1.3 Saira,system-ui,sans-serif;color:inherit;background:#fff;border:1.5px solid #21081966;border-radius:8px;color-scheme:light}
+.search:focus-visible{outline:3px solid #8a1f45;outline-offset:1px}
+dialog .none{margin:0}
+details [hidden]{display:none!important}
 #fighters th{vertical-align:bottom;line-height:1.2}#fighters td:first-child{overflow-wrap:anywhere}
 
 @media(max-width:1080px){
