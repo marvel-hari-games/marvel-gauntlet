@@ -13,7 +13,7 @@ A browser game. Beat five opponents in a row, getting tougher as the rounds go o
 - Team power is `(a^3.5 + b^3.5)^(1/3.5)`, rounded up. It must be higher than the opponent's score, so a tie means the team fell just short. One loss ends the run.
 - Every gauntlet deal is checked before it is shown, so it can always be won.
 - Ticking **Speedrun** skips the opponent and score animations in both modes. It is off each time the page loads.
-- The **Stats** button shows games played, games won, average rounds cleared, average overshoot (how far the team beat the opponent by, in rounds won), pick counts and opponent records. Each list of characters, fighters or opponents can be searched by name, and sorted by any of its numbers by clicking the heading. They are kept in the player's own browser (`localStorage`), so each browser has its own.
+- The **Stats** button shows games played, games won, average rounds cleared, average overshoot (how far the team beat the opponent by, in rounds won), pick counts and opponent records. Fighter records cover every fight: boss fights, times as the strongest of the two picks, average teammate score, average wait at the front until picked, average opponent score and win rate. Each list of characters, fighters or opponents can be searched by name, and sorted by any of its numbers by clicking the heading. They are kept in the player's own browser (`localStorage`), so each browser has its own.
 
 ### Survival mode
 
@@ -25,7 +25,7 @@ The **Survival mode** button in the header switches to it, and back again. Switc
 - Fighters are drawn on a bell curve that peaks at a score of 50, whatever their place in the queue. A 20 is half as likely as a 50, and a 100 a third as likely.
 - Nothing is checked in advance, so some rounds cannot be won.
 - Everyone who fights sits out at least five rounds before they can come back.
-- It has its own stats, with most rounds cleared in place of games won. In place of pick counts it keeps a record for each fighter over every fight, and shows the highest and lowest rated by average opponent score: boss fights, average wait at the front until picked, average score of the opponents they were picked against, and win rate.
+- It has its own stats, with most rounds cleared in place of games won. In place of pick counts it shows the highest and lowest rated fighters, by the average score of the opponents they were picked against.
 
 ## Play it locally
 

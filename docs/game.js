@@ -20,8 +20,9 @@
   // the ones where they reached the front four, and the ones where they were picked. faced and lostTo
   // count fights per opponent: all of them, and the ones the opponent won.
   // overshoot adds up how far the team beat the opponent by, over the rounds counted in beaten.
-  // Survival also keeps totals over every fight per character, in fighters: fights, wins, boss
-  // fights, rounds waited at the front, and the scores of the opponents they were picked against.
+  // fighters keeps totals over every fight per character: fights, wins, boss fights, rounds waited
+  // at the front, and the scores of the opponents they were picked against. Added later, and so
+  // counted over paired fights: times they were the strongest pick, and their teammates' scores.
   const blank = () => ({ played: 0, won: 0, best: 0, rounds: 0, seen: {}, picked: {}, faced: {}, lostTo: {}, fighters: {}, beaten: 0, overshoot: 0 });
   const saved = { gauntlet: blank(), survival: blank() };
   const loadStats = which => {
@@ -220,12 +221,16 @@
   function recordFighters(fighters) {
     const since = Array(LANES).fill(0); // the round in which each lane's front fighter got there
     game.history.forEach((h, i) => h.picks.forEach((lane, k) => {
-      const f = fighters[h.team[k].name] ||= { fights: 0, won: 0, boss: 0, waited: 0, opponents: 0 };
+      const me = h.team[k], mate = h.team[1 - k];
+      const f = fighters[me.name] = { fights: 0, won: 0, boss: 0, waited: 0, opponents: 0, paired: 0, strongest: 0, mates: 0, ...fighters[me.name] };
       f.fights++;
       f.won += h.won;
       f.boss += isBoss(i);
       f.waited += i - since[lane] + 1; // 1 if picked as soon as they reached the front
       f.opponents += game.opponents[i].score;
+      f.paired++;
+      f.strongest += me.score >= mate.score; // equal scores count for both
+      f.mates += mate.score;
       since[lane] = i + 1;
     }));
   }
@@ -250,7 +255,7 @@
       stats.faced[name] = (stats.faced[name] || 0) + 1;
       if (!h.won) stats.lostTo[name] = (stats.lostTo[name] || 0) + 1;
     });
-    if (survival()) recordFighters(stats.fighters);
+    recordFighters(stats.fighters);
     try { localStorage.setItem(KEYS[mode], JSON.stringify(stats)); } catch {}
   }
 
@@ -297,14 +302,14 @@
     const percent = r => Math.round(r.rate * 100) + "%";
     const byPicked = [...rows].sort((a, b) => b.picked - a.picked || b.rate - a.rate);
     const byRate = rows.filter(r => r.picked).sort((a, b) => b.rate - a.rate || b.picked - a.picked);
-    const top = which === "gauntlet" && byPicked[0]; // survival has fighter records instead
+    const top = which === "gauntlet" && byPicked[0]; // survival shows the best and worst rated instead
     const foes = CHARACTERS.filter(c => stats.faced[c.name]).map(c => {
       const faced = stats.faced[c.name], lost = stats.lostTo[c.name] || 0;
       return { c, faced, lost, rate: lost / faced };
     }).sort((a, b) => b.faced - a.faced || b.lost - a.lost);
     const fighters = CHARACTERS.filter(c => stats.fighters[c.name]).map(c => {
       const f = stats.fighters[c.name];
-      return { c, ...f, rate: f.won / f.fights, wait: f.waited / f.fights, foe: f.opponents / f.fights };
+      return { c, ...f, rate: f.won / f.fights, wait: f.waited / f.fights, foe: f.opponents / f.fights, mate: f.mates / f.paired };
     }).sort((a, b) => b.foe - a.foe || b.fights - a.fights);
     // Fighters are rated by the average score of the opponents they were picked against.
     const best = fighters[0];
@@ -334,14 +339,14 @@
       <details><summary>All characters seen (${rows.length})</summary>
         ${table("characters", ["Character", "Seen", "Picked", "Rate"], "Picked", byPicked.map(r => [r.c.name, r.seen, r.picked, [r.rate, percent(r)]]))}
       </details>` : ""}
-      ${worst ? `<div class="foes" id="rated">
+      ${which === "survival" && worst ? `<div class="foes" id="rated">
         ${rated("Highest rated", best)}
         ${rated("Lowest rated", worst)}
       </div>` : ""}
       ${fighters.length ? `<details id="fighters"><summary>Fighter records (${fighters.length})</summary>
-        <p class="note">Every fight counts here. Wait is the average number of rounds at the front until picked, so 1 means picked straight away. Opponent is the average score they were picked against.</p>
-        ${table("fighters", ["Fighter", "Fights", "Boss fights", "Wait", "Oppo&shy;nent", "Win rate"], "Oppo&shy;nent",
-          fighters.map(f => [f.c.name, f.fights, f.boss, [f.wait, f.wait.toFixed(1)], [f.foe, f.foe.toFixed(1)], [f.rate, percent(f)]]))}
+        <p class="note">Every fight counts here. Wait is the average number of rounds at the front until picked, so 1 means picked straight away. Opponent is the average score they were picked against. Strongest is how many times they were the stronger of your two picks, with equal scores counting for both, and Teammate is the average score of the other pick.${fighters.some(f => f.paired !== f.fights) ? " Those two leave out fights from before they were added." : ""}</p>
+        ${table("fighters", ["Fighter", "Fights", "Boss fights", "Stron&shy;gest", "Team&shy;mate", "Wait", "Oppo&shy;nent", "Win rate"], "Oppo&shy;nent",
+          fighters.map(f => [f.c.name, f.fights, f.boss, ...(f.paired ? [f.strongest, [f.mate, f.mate.toFixed(1)]] : [["", "–"], ["", "–"]]), [f.wait, f.wait.toFixed(1)], [f.foe, f.foe.toFixed(1)], [f.rate, percent(f)]]))}
       </details>` : ""}
       ${foes.length ? `${deadly ? `<div class="foes">
         <div><h3>Most deadly opponent</h3><div class="card">${inside(deadly.c)}</div>
@@ -486,15 +491,19 @@
     box.querySelector("table").hidden = !found;
     box.querySelector(".none").textContent = found ? "" : "No matches.";
   });
-  // Sorting uses the exact values, highest first and then reversed. Ties stay as they were.
+  // Sorting uses the exact values, highest first and then reversed. Ties stay as they were,
+  // and rows with nothing recorded go last either way.
   $("statsBody").addEventListener("click", e => {
     const head = e.target.closest("th button")?.parentElement;
     if (!head) return;
     const rows = head.closest("table").tBodies[0], down = head.getAttribute("aria-sort") !== "descending";
     for (const th of head.parentElement.cells) th.removeAttribute("aria-sort");
     head.setAttribute("aria-sort", down ? "descending" : "ascending");
-    const value = row => +row.cells[head.cellIndex].dataset.value;
-    rows.append(...[...rows.rows].sort((a, b) => down ? value(b) - value(a) : value(a) - value(b)));
+    const value = row => row.cells[head.cellIndex].dataset.value;
+    rows.append(...[...rows.rows].sort((a, b) => {
+      const x = value(a), y = value(b);
+      return !x - !y || (down ? y - x : x - y);
+    }));
   });
   $("statsTabs").addEventListener("click", e => {
     if (e.target.dataset.mode) showStats(e.target.dataset.mode);
