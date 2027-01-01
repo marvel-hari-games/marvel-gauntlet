@@ -147,13 +147,13 @@ dialog .note{font-size:14px}
 .search:focus-visible{outline:3px solid #8a1f45;outline-offset:1px}
 dialog .none{margin:0}
 details [hidden]{display:none!important}
-#fighters th{vertical-align:bottom;line-height:1.2}
-#fighters th button{width:100%;min-height:0;padding:12px 0 0;border-radius:4px;background:none;color:inherit;font:inherit;font-weight:600;text-align:right}
-#fighters th button:hover,#fighters [aria-sort] button{color:#8a1f45}
-#fighters th button::after{content:"↕";margin-left:3px;font-size:11px;opacity:.5}
-#fighters [aria-sort] button::after{opacity:1}
-#fighters [aria-sort=descending] button::after{content:"▼"}#fighters [aria-sort=ascending] button::after{content:"▲"}
-#fighters td:first-child{overflow-wrap:anywhere}
+details th{vertical-align:bottom;line-height:1.2}
+details th button{width:100%;min-height:0;padding:12px 0 0;border-radius:4px;background:none;color:inherit;font:inherit;font-weight:600;text-align:right}
+details th button:hover,details [aria-sort] button{color:#8a1f45}
+details th button::after{content:"↕";margin-left:3px;font-size:11px;opacity:.5}
+details [aria-sort] button::after{opacity:1}
+details [aria-sort=descending] button::after{content:"▼"}details [aria-sort=ascending] button::after{content:"▲"}
+details td:first-child{overflow-wrap:break-word}#fighters td:first-child{overflow-wrap:anywhere}
 
 @media(max-width:1080px){
   #arena{grid-template-columns:130px minmax(0,1fr);gap:20px}
@@ -183,6 +183,7 @@ details [hidden]{display:none!important}
 }
 @media(max-width:480px){.totals{grid-template-columns:1fr 1fr}#fighters table{font-size:13px}#fighters th button::after{display:block;margin:2px 0 0}#fighters th,#fighters td{padding-inline:2px}}
 @media(max-width:380px){.yours{grid-template-columns:minmax(0,1fr)}
+  details th button::after{display:block;margin:2px 0 0}
   #fighters tr{display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
   #fighters th:first-child,#fighters td:first-child{grid-column:1/-1;border:0;padding-bottom:0}#fighters td:first-child{font-weight:600}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

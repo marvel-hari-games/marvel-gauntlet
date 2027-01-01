@@ -311,7 +311,11 @@
     const worst = fighters.filter(f => f !== best).sort((a, b) => a.foe - b.foe || b.fights - a.fights)[0];
     const rated = (title, f) => `<div><h3>${title}</h3><div class="card">${inside(f.c)}</div>
           <p><b>${f.foe.toFixed(1)}</b><br>Average opponent over ${f.fights} ${f.fights === 1 ? "fight" : "fights"}, winning ${percent(f)}</p></div>`;
-    const search = what => `<input type="search" class="search" placeholder="Search ${what}" aria-label="Search ${what}" autocomplete="off" spellcheck="false"><p class="none" role="status"></p>`;
+    // A list that can be searched by name and sorted by any of its numbers. Each row is a name
+    // and then numbers, or [exact number, text to show]. sorted is the column it starts sorted by.
+    const table = (what, heads, sorted, rows) => `<input type="search" class="search" placeholder="Search ${what}" aria-label="Search ${what}" autocomplete="off" spellcheck="false"><p class="none" role="status"></p>
+        <table><thead><tr><th>${heads[0]}</th>${heads.slice(1).map(h => `<th${h === sorted ? ` aria-sort="descending"` : ""}><button>${h}</button></th>`).join("")}</tr></thead>
+        <tbody>${rows.map(([name, ...cells]) => `<tr><td>${esc(name)}</td>${cells.map(c => [c].flat()).map(([exact, text = exact]) => `<td data-value="${exact}">${text}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     const times = n => `${n} ${n === 1 ? "time" : "times"}`;
     const beaten = foes.filter(f => f.lost);
     const deadly = [...beaten].sort((a, b) => b.rate - a.rate || b.lost - a.lost)[0];
@@ -328,18 +332,16 @@
       <h3>Highest pick rate</h3>
       <ol class="rates">${byRate.slice(0, 5).map(r => `<li>${thumb(r.c)}<span>${esc(r.c.name)}<small>Picked ${r.picked} of ${r.seen}</small></span><b>${percent(r)}</b></li>`).join("")}</ol>
       <details><summary>All characters seen (${rows.length})</summary>
-        <table><thead><tr><th>Character</th><th>Seen</th><th>Picked</th><th>Rate</th></tr></thead>
-        <tbody>${byPicked.map(r => `<tr><td>${esc(r.c.name)}</td><td>${r.seen}</td><td>${r.picked}</td><td>${percent(r)}</td></tr>`).join("")}</tbody></table>
+        ${table("characters", ["Character", "Seen", "Picked", "Rate"], "Picked", byPicked.map(r => [r.c.name, r.seen, r.picked, [r.rate, percent(r)]]))}
       </details>` : ""}
       ${worst ? `<div class="foes" id="rated">
         ${rated("Highest rated", best)}
         ${rated("Lowest rated", worst)}
       </div>` : ""}
       ${fighters.length ? `<details id="fighters"><summary>Fighter records (${fighters.length})</summary>
-        <p class="note">Every fight counts here. Wait is the average number of rounds at the front until picked, so 1 means picked straight away. Opponent is the average score they were picked against. Click a heading to sort by it, and again to reverse.</p>
-        ${search("fighters")}
-        <table><thead><tr><th>Fighter</th>${["Fights", "Boss fights", "Wait", "Oppo&shy;nent", "Win rate"].map(h => `<th${h.startsWith("Oppo") ? ` aria-sort="descending"` : ""}><button>${h}</button></th>`).join("")}</tr></thead>
-        <tbody>${fighters.map(f => `<tr><td>${esc(f.c.name)}</td>${[[f.fights, f.fights], [f.boss, f.boss], [f.wait, f.wait.toFixed(1)], [f.foe, f.foe.toFixed(1)], [f.rate, percent(f)]].map(([exact, text]) => `<td data-value="${exact}">${text}</td>`).join("")}</tr>`).join("")}</tbody></table>
+        <p class="note">Every fight counts here. Wait is the average number of rounds at the front until picked, so 1 means picked straight away. Opponent is the average score they were picked against.</p>
+        ${table("fighters", ["Fighter", "Fights", "Boss fights", "Wait", "Oppo&shy;nent", "Win rate"], "Oppo&shy;nent",
+          fighters.map(f => [f.c.name, f.fights, f.boss, [f.wait, f.wait.toFixed(1)], [f.foe, f.foe.toFixed(1)], [f.rate, percent(f)]]))}
       </details>` : ""}
       ${foes.length ? `${deadly ? `<div class="foes">
         <div><h3>Most deadly opponent</h3><div class="card">${inside(deadly.c)}</div>
@@ -348,9 +350,7 @@
           <p><b>${nemesis.lost}</b> ${nemesis.lost === 1 ? "time" : "times"}<br>In ${nemesis.faced} ${nemesis.faced === 1 ? "fight" : "fights"}, so ${percent(nemesis)}</p></div>
       </div>` : `<h3>Most deadly opponent</h3><p>Nobody has beaten you yet.</p>`}
       <details><summary>All opponents faced (${foes.length})</summary>
-        ${search("opponents")}
-        <table><thead><tr><th>Opponent</th><th>Faced</th><th>Beat you</th><th>Rate</th></tr></thead>
-        <tbody>${foes.map(f => `<tr><td>${esc(f.c.name)}</td><td>${f.faced}</td><td>${f.lost}</td><td>${percent(f)}</td></tr>`).join("")}</tbody></table>
+        ${table("opponents", ["Opponent", "Faced", "Beat you", "Rate"], "Faced", foes.map(f => [f.c.name, f.faced, f.lost, [f.rate, percent(f)]]))}
       </details>` : ""}`;
     if (!$("stats").open) $("stats").showModal();
   }
@@ -488,7 +488,7 @@
   });
   // Sorting uses the exact values, highest first and then reversed. Ties stay as they were.
   $("statsBody").addEventListener("click", e => {
-    const head = e.target.closest("#fighters th button")?.parentElement;
+    const head = e.target.closest("th button")?.parentElement;
     if (!head) return;
     const rows = head.closest("table").tBodies[0], down = head.getAttribute("aria-sort") !== "descending";
     for (const th of head.parentElement.cells) th.removeAttribute("aria-sort");

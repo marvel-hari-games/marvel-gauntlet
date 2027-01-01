@@ -13,7 +13,7 @@ A browser game. Beat five opponents in a row, getting tougher as the rounds go o
 - Team power is `(a^3.5 + b^3.5)^(1/3.5)`, rounded up. It must be higher than the opponent's score, so a tie means the team fell just short. One loss ends the run.
 - Every gauntlet deal is checked before it is shown, so it can always be won.
 - Ticking **Speedrun** skips the opponent and score animations in both modes. It is off each time the page loads.
-- The **Stats** button shows games played, games won, average rounds cleared, average overshoot (how far the team beat the opponent by, in rounds won), pick counts and opponent records. The fighter and opponent tables can be searched by name, and the fighter table sorted by any of its numbers by clicking the heading. They are kept in the player's own browser (`localStorage`), so each browser has its own.
+- The **Stats** button shows games played, games won, average rounds cleared, average overshoot (how far the team beat the opponent by, in rounds won), pick counts and opponent records. Each list of characters, fighters or opponents can be searched by name, and sorted by any of its numbers by clicking the heading. They are kept in the player's own browser (`localStorage`), so each browser has its own.
 
 ### Survival mode
 
