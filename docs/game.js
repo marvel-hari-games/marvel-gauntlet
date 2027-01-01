@@ -336,10 +336,10 @@
         ${rated("Lowest rated", worst)}
       </div>` : ""}
       ${fighters.length ? `<details id="fighters"><summary>Fighter records (${fighters.length})</summary>
-        <p class="note">Every fight counts here. Wait is the average number of rounds at the front until picked, so 1 means picked straight away. Opponent is the average score they were picked against.</p>
+        <p class="note">Every fight counts here. Wait is the average number of rounds at the front until picked, so 1 means picked straight away. Opponent is the average score they were picked against. Click a heading to sort by it, and again to reverse.</p>
         ${search("fighters")}
-        <table><thead><tr><th>Fighter</th><th>Fights</th><th>Boss fights</th><th>Wait</th><th>Oppo&shy;nent</th><th>Win rate</th></tr></thead>
-        <tbody>${fighters.map(f => `<tr><td>${esc(f.c.name)}</td><td>${f.fights}</td><td>${f.boss}</td><td>${f.wait.toFixed(1)}</td><td>${f.foe.toFixed(1)}</td><td>${percent(f)}</td></tr>`).join("")}</tbody></table>
+        <table><thead><tr><th>Fighter</th>${["Fights", "Boss fights", "Wait", "Oppo&shy;nent", "Win rate"].map(h => `<th${h.startsWith("Oppo") ? ` aria-sort="descending"` : ""}><button>${h}</button></th>`).join("")}</tr></thead>
+        <tbody>${fighters.map(f => `<tr><td>${esc(f.c.name)}</td>${[[f.fights, f.fights], [f.boss, f.boss], [f.wait, f.wait.toFixed(1)], [f.foe, f.foe.toFixed(1)], [f.rate, percent(f)]].map(([exact, text]) => `<td data-value="${exact}">${text}</td>`).join("")}</tr>`).join("")}</tbody></table>
       </details>` : ""}
       ${foes.length ? `${deadly ? `<div class="foes">
         <div><h3>Most deadly opponent</h3><div class="card">${inside(deadly.c)}</div>
@@ -485,6 +485,16 @@
     }
     box.querySelector("table").hidden = !found;
     box.querySelector(".none").textContent = found ? "" : "No matches.";
+  });
+  // Sorting uses the exact values, highest first and then reversed. Ties stay as they were.
+  $("statsBody").addEventListener("click", e => {
+    const head = e.target.closest("#fighters th button")?.parentElement;
+    if (!head) return;
+    const rows = head.closest("table").tBodies[0], down = head.getAttribute("aria-sort") !== "descending";
+    for (const th of head.parentElement.cells) th.removeAttribute("aria-sort");
+    head.setAttribute("aria-sort", down ? "descending" : "ascending");
+    const value = row => +row.cells[head.cellIndex].dataset.value;
+    rows.append(...[...rows.rows].sort((a, b) => down ? value(b) - value(a) : value(a) - value(b)));
   });
   $("statsTabs").addEventListener("click", e => {
     if (e.target.dataset.mode) showStats(e.target.dataset.mode);
